@@ -291,6 +291,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             </button>
           )
         })}
+        <button onClick={() => setMobileNav(true)} aria-label="More sections"><Menu /><span>More</span></button>
       </nav>
       {logoutOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setLogoutOpen(false)}>
