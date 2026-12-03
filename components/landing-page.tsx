@@ -29,7 +29,7 @@ export function LandingPage() {
     <div className="hero-bottom"><span>BUILT FOR YOUR NEIGHBOURHOOD</span><div><span><MapPin /> Lagos</span><span><MapPin /> Abuja</span><span><MapPin /> Port Harcourt</span><span className="more-cities">+ 20 cities</span></div></div></section>
 
     <section className="section-wrap" style={{ padding: '70px 20px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, textAlign: 'center' }}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" style={{ textAlign: 'center' }}>
         {[
           { label: 'Verified pros', value: '12,000+' },
           { label: 'Jobs completed', value: '48,000+' },
@@ -45,11 +45,11 @@ export function LandingPage() {
     </section>
 
     <section className="section-wrap" style={{ padding: '20px 20px 70px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 18 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
         <div><span className="section-kicker">FEATURED PROS</span><h2 style={{ fontSize: 28, letterSpacing: -1, margin: '6px 0 0' }}>Top-rated professionals near you</h2></div>
         <Link href="/features" className="text-link">View all <ArrowRight /></Link>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {workers.map((w, i) => (
           <motion.article key={w.name} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * .08, duration: .45 }} style={{ border: '1px solid var(--line)', borderRadius: 16, overflow: 'hidden', background: '#fff' }}>
             <div style={{ position: 'relative', height: 200 }}>
@@ -83,7 +83,7 @@ export function LandingPage() {
         <span className="section-kicker">TESTIMONIALS</span>
         <h2 style={{ fontSize: 28, letterSpacing: -1, margin: '6px 0 0' }}>Loved by clients and pros</h2>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {testimonials.map((t, i) => (
           <motion.div key={t.name} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * .08, duration: .4 }} style={{ border: '1px solid var(--line)', borderRadius: 16, padding: 20, background: '#fff' }}>
             <div style={{ color: 'var(--primary)', marginBottom: 8 }}>{'★'.repeat(t.rating)}</div>
