@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Check, ChevronDown, MapPin, Menu, ShieldCheck, Sparkles, Star, Wrench, X } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Check, ChevronDown, MapPin, ShieldCheck, Sparkles, Star, Wrench } from 'lucide-react'
+import { SiteNav } from '@/components/site-nav'
 
 const categories = ['Home services', 'Skilled trades', 'Creative work', 'Professional help', 'Moving & delivery', 'Care & wellness']
 
@@ -21,9 +21,8 @@ const testimonials = [
 ]
 
 export function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false)
   return <main className="min-h-screen overflow-hidden bg-background text-foreground">
-    <header className="site-header"><Link href="/" className="brand"><img src="/logo.png" alt="Trovia" className="brand-logo" /> <span>Trovia</span></Link><button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button><nav className={menuOpen ? 'main-nav open' : 'main-nav'}><Link href="/features">Find a pro</Link><Link href="/how-it-works">How it works</Link><Link href="/pricing">For businesses</Link><Link href="/features">Explore services</Link></nav><div className="header-actions"><Link href="/login" className="login-link">Log in</Link><Link href="/login" className="button button-primary button-small">Get started <ArrowRight /></Link></div></header>
+    <SiteNav />
     <section className="hero-section"><div className="hero-copy"><motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }} className="eyebrow"><span className="eyebrow-dot" /> Nigeria&apos;s trusted local services marketplace</motion.div><motion.h1 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08, duration: .55 }}>Good work starts<br />with <span>the right people.</span></motion.h1><p className="hero-description">Find skilled, verified artisans around you. Or turn your craft into a thriving business, one great job at a time.</p><div className="hero-actions"><Link href="/login" className="button button-primary">Find your person <ArrowRight /></Link><Link href="/how-it-works" className="text-link">I&apos;m a skilled professional <ArrowUpRight /></Link></div><div className="trust-line"><div className="avatar-stack"><span>AO</span><span>MK</span><span>TN</span><span>+2k</span></div><div><div className="stars">★★★★★ <b>4.9/5</b></div><small>Trusted by 12,000+ Nigerians</small></div></div></div>
     <div className="hero-visual"><div className="visual-glow"/><div className="hero-image-frame"><div className="workshop-art"><div className="art-sun"/><div className="art-wall"/><div className="art-window"><i/><i/><i/><i/></div><div className="art-shelf"/><div className="art-worker"><div className="worker-head"/><div className="worker-body"/><div className="worker-arm"/></div><div className="art-workbench"><div/><div/><div/></div><div className="art-toolbox"><span/><span/><span/></div></div><div className="image-caption"><span className="caption-icon"><ShieldCheck /></span><span><b>Every pro, verified</b><small>Real skills. Real reviews.</small></span><span className="caption-check"><Check /></span></div></div><motion.div className="floating-card match-card" animate={{ y: [0, -7, 0] }} transition={{ duration: 4, repeat: Infinity }}><div className="match-icon"><Sparkles /></div><div><b>Your perfect match</b><small>3 skilled pros nearby</small></div><ArrowUpRight /></motion.div><motion.div className="floating-card rating-card" animate={{ y: [0, 6, 0] }} transition={{ duration: 4.5, repeat: Infinity }}><span className="rating-star"><Star fill="currentColor" /></span><div><b>4.98 <span>★★★★★</span></b><small>Average pro rating</small></div></motion.div></div>
     <div className="hero-bottom"><span>BUILT FOR YOUR NEIGHBOURHOOD</span><div><span><MapPin /> Lagos</span><span><MapPin /> Abuja</span><span><MapPin /> Port Harcourt</span><span className="more-cities">+ 20 cities</span></div></div></section>
