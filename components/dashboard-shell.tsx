@@ -283,7 +283,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
       </aside>
       {mobileNav && <button className="mobile-nav-backdrop" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {groups.map((g) => {
+        {groups.slice(0, 4).map((g) => {
           const Icon = g.items[0].Icon
           return (
             <button key={g.label} onClick={() => go(g.items[0].href)} className={activeGroup.label === g.label ? 'bottom-active' : ''}>
@@ -291,7 +291,6 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             </button>
           )
         })}
-        <button onClick={() => setLogoutOpen(true)}><LogOut /><span>Logout</span></button>
       </nav>
       {logoutOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setLogoutOpen(false)}>
