@@ -1,19 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Matching configuration"
-  description="Configure matching rules."
-  metrics={[
-    ['Rules', '8', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['Setting', 'Value', 'Status', 'Updated']}
-  rows={[
-    ['Radius km', '10', 'Active', 'Jun 12'],
-    ['Min rating', '4.0', 'Active', 'Jun 12']
-  ]}
-    />
-  )
-}
+'use client'
+import { SettingsGroup } from '@/components/admin-settings'
+export default function Page() { return <SettingsGroup title="Matching configuration" description="How workers and jobs are scored against each other." keys={["matching.weights","matching.minimumScore","locations.defaultJobRadiusKm"]} /> }

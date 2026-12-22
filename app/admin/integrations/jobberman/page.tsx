@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Jobberman integration"
-  description="Jobberman integration status."
-  metrics={[
-    ['Imported', '120', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['ID', 'Status', 'Last sync', 'Records', 'Errors']}
-  rows={[
-    ['JB-1', 'Connected', 'Jun 12', '120', '0']
-  ]}
-    />
-  )
-}
+'use client'
+import { AdminFeeds } from '@/components/admin-pages'
+export default function Page() { return <AdminFeeds source="JOBERMAN" title="Jobberman integration" description="Jobberman has no public API: add a Jobberman RSS or JSON feed URL (or a partner feed) and new listings import automatically." /> }

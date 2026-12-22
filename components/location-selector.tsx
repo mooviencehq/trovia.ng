@@ -1,100 +1,129 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, ChevronDown, MapPin, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, ChevronDown, Crosshair, Loader2, ShieldCheck } from 'lucide-react'
+import api, { errorMessage } from '@/lib/api'
 
-const data: Record<string, Record<string, string[]>> = {
-  Lagos: {
-    Ikeja: ['Ikeja GRA', 'Opebi', 'Allen Avenue'],
-    'Lagos Mainland': ['Yaba', 'Ebute Metta', 'Iwaya'],
-  },
-  Abuja: {
-    'Municipal Area Council': ['Wuse', 'Garki', 'Maitama'],
-  },
+type Option = { id: string; name: string }
+
+export interface LocationValue {
+  stateId?: string
+  lgaId?: string
+  wardId?: string
+  communityId?: string
+  latitude?: number
+  longitude?: number
+  label?: string
 }
 
-export function LocationSelector({ onChange, onVerify }: { onChange?: (v: { state: string; lga: string; ward: string; community: string }) => void; onVerify?: (v: boolean) => void }) {
-  const [state, setState] = useState('')
-  const [lga, setLga] = useState('')
-  const [ward, setWard] = useState('')
-  const [community, setCommunity] = useState('')
-  const [verified, setVerified] = useState(false)
+function Select({
+  label,
+  value,
+  options,
+  disabled,
+  loading,
+  placeholder,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: Option[]
+  disabled?: boolean
+  loading?: boolean
+  placeholder: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      <span className="select-wrap">
+        <select className="input" value={value} disabled={disabled || loading} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{loading ? 'Loading…' : placeholder}</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>{o.name}</option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden />
+      </span>
+    </label>
+  )
+}
 
-  const states = Object.keys(data)
-  const lgas = state ? Object.keys(data[state]) : []
-  const wards = state && lga ? data[state][lga] : []
+/** State → LGA → Ward → Community picker backed by /locations, plus GPS capture. */
+export function LocationSelector({ value, onChange }: { value: LocationValue; onChange: (v: LocationValue) => void }) {
+  const [states, setStates] = useState<Option[]>([])
+  const [lgas, setLgas] = useState<Option[]>([])
+  const [wards, setWards] = useState<Option[]>([])
+  const [communities, setCommunities] = useState<Option[]>([])
+  const [loading, setLoading] = useState<string | null>('states')
+  const [error, setError] = useState('')
+  const [gpsState, setGpsState] = useState<'idle' | 'locating' | 'done' | 'denied'>(value.latitude ? 'done' : 'idle')
 
-  const update = (next: Partial<{ state: string; lga: string; ward: string; community: string }>) => {
-    const v = { state, lga, ward, community, ...next }
-    setState(v.state); setLga(v.lga); setWard(v.ward); setCommunity(v.community)
-    onChange?.(v)
+  const load = async (key: string, url: string, set: (o: Option[]) => void) => {
+    setLoading(key)
+    setError('')
+    try {
+      set(((await api.get(url)) as unknown as Option[]) || [])
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load locations.'))
+    } finally {
+      setLoading(null)
+    }
   }
 
-  const verify = () => {
-    if (state && lga && ward && community) { setVerified(true); onVerify?.(true) }
+  useEffect(() => { load('states', '/locations/states', setStates) }, [])
+  useEffect(() => { setLgas([]); if (value.stateId) load('lgas', `/locations/states/${value.stateId}/lgas`, setLgas) }, [value.stateId])
+  useEffect(() => { setWards([]); if (value.lgaId) load('wards', `/locations/lgas/${value.lgaId}/wards`, setWards) }, [value.lgaId])
+  useEffect(() => { setCommunities([]); if (value.wardId) load('communities', `/locations/wards/${value.wardId}/communities`, setCommunities) }, [value.wardId])
+
+  const nameOf = (list: Option[], id?: string) => list.find((o) => o.id === id)?.name
+
+  const set = (patch: Partial<LocationValue>) => {
+    const next = { ...value, ...patch }
+    next.label = [nameOf(communities, next.communityId), nameOf(lgas, next.lgaId), nameOf(states, next.stateId)].filter(Boolean).join(', ')
+    onChange(next)
   }
+
+  const locate = () => {
+    if (!('geolocation' in navigator)) { setGpsState('denied'); return }
+    setGpsState('locating')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { set({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }); setGpsState('done') },
+      () => setGpsState('denied'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
+
+  const complete = Boolean(value.communityId && value.latitude)
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
-      <div className="auth-role">
-        <label>State</label>
-        <div>
-          <select className="auth-input" value={state} onChange={(e) => update({ state: e.target.value, lga: '', ward: '', community: '' })}>
-            <option value="">Select state</option>
-            {states.map((s) => <option key={s}>{s}</option>)}
-          </select>
-          <ChevronDown />
-        </div>
-      </div>
-      <div className="auth-role">
-        <label>LGA</label>
-        <div>
-          <select className="auth-input" value={lga} onChange={(e) => update({ lga: e.target.value, ward: '', community: '' })} disabled={!state}>
-            <option value="">Select LGA</option>
-            {lgas.map((l) => <option key={l}>{l}</option>)}
-          </select>
-          <ChevronDown />
-        </div>
-      </div>
-      <div className="auth-role">
-        <label>Ward / Community</label>
-        <div>
-          <select className="auth-input" value={ward} onChange={(e) => update({ ward: e.target.value })} disabled={!lga}>
-            <option value="">Select ward</option>
-            {wards.map((w) => <option key={w}>{w}</option>)}
-          </select>
-          <ChevronDown />
-        </div>
-      </div>
-      <div className="auth-role">
-        <label>Community</label>
-        <div>
-          <select className="auth-input" value={community} onChange={(e) => update({ community: e.target.value })} disabled={!ward}>
-            <option value="">Select community</option>
-            {wards.map((w) => <option key={w}>{w}</option>)}
-          </select>
-          <ChevronDown />
-        </div>
+    <div className="stack-12">
+      <div className="field-grid-2">
+        <Select label="State" value={value.stateId || ''} options={states} loading={loading === 'states'} placeholder="Select state"
+          onChange={(id) => set({ stateId: id, lgaId: undefined, wardId: undefined, communityId: undefined })} />
+        <Select label="LGA" value={value.lgaId || ''} options={lgas} disabled={!value.stateId} loading={loading === 'lgas'} placeholder="Select LGA"
+          onChange={(id) => set({ lgaId: id, wardId: undefined, communityId: undefined })} />
+        <Select label="Ward" value={value.wardId || ''} options={wards} disabled={!value.lgaId} loading={loading === 'wards'} placeholder="Select ward"
+          onChange={(id) => set({ wardId: id, communityId: undefined })} />
+        <Select label="Community" value={value.communityId || ''} options={communities} disabled={!value.wardId} loading={loading === 'communities'} placeholder="Select community"
+          onChange={(id) => set({ communityId: id })} />
       </div>
 
-      <button type="button" className="button button-outline button-small" onClick={verify} disabled={!state || !lga || !ward || !community}>
-        <MapPin /> Verify current location
+      {error && <p className="field-error">{error}</p>}
+
+      <button type="button" className="btn btn-outline btn-block" onClick={locate} disabled={gpsState === 'locating'}>
+        {gpsState === 'locating' ? <Loader2 className="spin" /> : <Crosshair />}
+        {gpsState === 'done' ? 'Location captured — update' : 'Use my current location'}
       </button>
-
-      {verified && (
-        <div style={{ padding: 12, borderRadius: 10, background: '#e8f7ee', border: '1px solid #bfe7cf', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
-          <ShieldCheck size={16} color="#1f7a45" />
-          <div>
-            <b style={{ color: '#1f7a45' }}>Location verified</b>
-            <div style={{ color: '#2d6a45', fontSize: 11 }}>{community}, {lga}, {state}</div>
-          </div>
-          <Check size={16} color="#1f7a45" style={{ marginLeft: 'auto' }} />
-        </div>
+      {gpsState === 'denied' && (
+        <p className="field-hint">We couldn&apos;t read your location. Allow location access in your browser, or continue and verify later from settings.</p>
       )}
 
-      {!verified && state && lga && ward && community && (
-        <div style={{ fontSize: 11, color: '#777382' }}>
-          GPS and phone location verification may be required. If they do not match, you will be asked to resolve the discrepancy.
+      {complete && (
+        <div className="callout callout-success">
+          <ShieldCheck />
+          <div><b>Location ready to verify</b><span>{value.label}</span></div>
+          <Check className="callout-end" />
         </div>
       )}
     </div>

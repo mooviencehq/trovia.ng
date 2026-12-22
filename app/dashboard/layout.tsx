@@ -1,5 +1,12 @@
+'use client'
+
+import { RoleGuard } from '@/components/auth/role-guard'
 import { DashboardShell } from '@/components/dashboard-shell'
 
-export default function ArtisanLayout({ children }: { children: React.ReactNode }) {
-  return <DashboardShell role="artisan">{children}</DashboardShell>
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <RoleGuard area="dashboard">
+      <DashboardShell role="artisan">{children}</DashboardShell>
+    </RoleGuard>
+  )
 }

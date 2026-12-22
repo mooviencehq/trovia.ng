@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Hot Nigerian Jobs integration"
-  description="Hot Nigerian Jobs integration status."
-  metrics={[
-    ['Imported', '80', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['ID', 'Status', 'Last sync', 'Records', 'Errors']}
-  rows={[
-    ['HNJ-1', 'Connected', 'Jun 12', '80', '0']
-  ]}
-    />
-  )
-}
+'use client'
+import { AdminFeeds } from '@/components/admin-pages'
+export default function Page() { return <AdminFeeds source="HOT_NIGERIAN_JOBS" title="Hot Nigerian Jobs" description="Add a Hot Nigerian Jobs RSS feed URL and new listings import automatically." /> }

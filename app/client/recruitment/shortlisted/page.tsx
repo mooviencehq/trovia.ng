@@ -1,18 +1,4 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Shortlisted workers"
-  description="Shortlisted candidates."
-  metrics={[
-    ['Shortlisted', '4', 'Stable', 'users']
-  ]}
-  filters={['All']}
-  columns={['Worker', 'Job', 'Status', 'Shortlisted']}
-  rows={[
-    ['Chinedu Okafor', '#JOB-1048', 'Shortlisted', 'Jun 12']
-  ]}
-    />
-  )
-}
+'use client'
+import { Suspense } from 'react'
+import { ClientApplications } from '@/components/client-pages'
+export default function Page() { return <Suspense><ClientApplications view="shortlisted" /></Suspense> }

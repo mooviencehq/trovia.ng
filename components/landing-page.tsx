@@ -1,99 +1,385 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
-import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Check, ChevronDown, MapPin, ShieldCheck, Sparkles, Star, Wrench } from 'lucide-react'
-import { SiteNav } from '@/components/site-nav'
+import { FormEvent, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
+import {
+  ArrowRight, ArrowUpRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, ClipboardList, Droplets, Hammer,
+  Lock, MapPin, MessageCircle, Search, ShieldCheck, Sparkles, Star, Wallet, Wrench, Zap, Leaf, Scissors,
+  Truck, Camera,
+} from 'lucide-react'
+import { DualCta, Faq, COMMON_FAQ, MarketingFrame } from '@/components/marketing/chrome'
+import { CountUp, Float, Reveal } from '@/components/marketing/motion'
+import api from '@/lib/api'
 
-const categories = ['Home services', 'Skilled trades', 'Creative work', 'Professional help', 'Moving & delivery', 'Care & wellness']
+type PublicStats = { workers: number; verifiedWorkers: number; clients: number; jobsCompleted: number; openJobs: number; statesCovered: number; averageRating: number | null; reviewCount: number; topStates: string[] }
+type FeaturedWorker = { id: string; fullName: string; avatarUrl: string | null; headline: string | null; skills: string[]; averageRating: number; reviewCount: number; completedJobs: number; hourlyRate: number | null; location: string | null; locationVerified: boolean }
+type PublicReview = { id: string; rating: number; comment: string; reviewer: string; reviewerAvatar: string | null; reviewerState: string | null; about: string; category: string | null }
 
-const workers = [
-  { name: 'Emeka Okafor', skill: 'Master Carpenter', rating: 4.9, jobs: 124, location: 'Lagos', rate: '₦8,500/hr', image: '/images/worker-carpenter.jpg' },
-  { name: 'Amina Bello', skill: 'Licensed Electrician', rating: 5.0, jobs: 98, location: 'Abuja', rate: '₦9,000/hr', image: '/images/worker-electrician.jpg' },
-  { name: 'Chidi Nwosu', skill: 'Expert Plumber', rating: 4.8, jobs: 76, location: 'Port Harcourt', rate: '₦7,500/hr', image: '/images/worker-plumber.jpg' },
+/** Loads a public endpoint once; null until loaded (or if it fails, so sections simply stay hidden). */
+function usePublic<T>(path: string) {
+  const [data, setData] = useState<T | null>(null)
+  useEffect(() => { api.get(path).then((d) => setData(d as T)).catch(() => setData(null)) }, [path])
+  return data
+}
+
+const fmt = (n: number) => n.toLocaleString('en-NG')
+
+const CATEGORIES = [
+  { name: 'Electrical', text: 'Wiring, sockets, inverters & solar', img: '/images/site/electrician-at-work.jpg', alt: 'Electrician repairing a fuse box' },
+  { name: 'Plumbing', text: 'Leaks, pipes, pumps & fittings', img: '/images/worker-plumber.jpg', alt: 'Plumber fixing a bathroom sink' },
+  { name: 'Carpentry', text: 'Cabinets, doors, roofing & furniture', img: '/images/site/carpentry-site.jpg', alt: 'Carpenter measuring timber' },
+  { name: 'Cleaning', text: 'Homes, offices & post-build', img: '/images/site/home-cleaning.jpg', alt: 'Cleaner wiping a window' },
+  { name: 'Painting', text: 'Interior & exterior finishes', img: '/images/site/paint-roller.jpg', alt: 'Paint roller on a wall' },
+  { name: 'Auto repair', text: 'Servicing, diagnostics & oil', img: '/images/site/auto-mechanic.jpg', alt: 'Mechanic pouring engine oil' },
 ]
 
-const testimonials = [
-  { name: 'Tunde A.', text: 'Found a great carpenter in under 10 minutes. Work was flawless.', rating: 5 },
-  { name: 'Ngozi M.', text: 'Trovia made hiring a plumber stress-free. Verified and reliable.', rating: 5 },
-  { name: 'Kemi O.', text: 'As an artisan, my bookings doubled in the first month.', rating: 5 },
+const MORE = [
+  { name: 'Tiling', Icon: Wrench }, { name: 'AC repair', Icon: Zap }, { name: 'Gardening', Icon: Leaf }, { name: 'Tailoring', Icon: Scissors },
+  { name: 'Moving', Icon: Truck }, { name: 'Photography', Icon: Camera }, { name: 'Water & borehole', Icon: Droplets }, { name: 'Welding', Icon: Hammer },
 ]
+
+const FLOWS = {
+  hire: {
+    label: 'I’m hiring', Icon: BriefcaseBusiness, img: '/images/site/kitchen.jpg', alt: 'A bright, newly fitted kitchen',
+    float: { title: 'Kitchen cabinets installed', sub: 'Paid from escrow · 5★ review left' },
+    steps: [
+      ['Post what you need', 'Describe the job, set a budget and pin your location. It takes about two minutes.'],
+      ['Compare verified pros', 'See nearby applicants with ratings, badges, portfolios and clear quotes.'],
+      ['Pay safely, rate fairly', 'Fund the job into escrow. Release payment when you’re happy, then leave a review.'],
+    ],
+  },
+  work: {
+    label: 'I’m a pro', Icon: Hammer, img: '/images/worker-carpenter.jpg', alt: 'A carpenter at work in a workshop',
+    float: { title: 'Payment released', sub: 'Straight to your wallet · Withdraw any time' },
+    steps: [
+      ['Build a verified profile', 'Add your skills, experience and best work. Verify your phone, ID and location to stand out.'],
+      ['Get matched to nearby jobs', 'Smart alerts surface work in your community, so you spend less time travelling.'],
+      ['Get paid on completion', 'Payment is secured before you start and released to your wallet when the job is done.'],
+    ],
+  },
+} as const
+
+const TRUST = [
+  { Icon: BadgeCheck, title: 'Verified identities', text: 'One-time codes on every sign-up, plus ID, address and skill badges for pros.' },
+  { Icon: Lock, title: 'Escrow payments', text: 'Money is held securely and only released when the job is marked complete.' },
+  { Icon: MapPin, title: 'Real local matching', text: 'State, LGA, ward and community-level matching, confirmed with GPS.' },
+  { Icon: Star, title: 'Honest reviews', text: 'Only clients who completed a job can review it, so ratings mean something.' },
+]
+
+function Stars({ count = 5 }: { count?: number }) {
+  return <span className="stars" aria-label={`${count} out of 5`}>{Array.from({ length: count }, (_, i) => <Star key={i} />)}</span>
+}
 
 export function LandingPage() {
-  return <main className="min-h-screen overflow-hidden bg-background text-foreground">
-    <SiteNav />
-    <section className="hero-section"><div className="hero-copy"><motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }} className="eyebrow"><span className="eyebrow-dot" /> Nigeria&apos;s trusted local services marketplace</motion.div><motion.h1 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08, duration: .55 }}>Good work starts<br />with <span>the right people.</span></motion.h1><p className="hero-description">Find skilled, verified artisans around you. Or turn your craft into a thriving business, one great job at a time.</p><div className="hero-actions"><Link href="/login" className="button button-primary">Find your person <ArrowRight /></Link><Link href="/how-it-works" className="text-link">I&apos;m a skilled professional <ArrowUpRight /></Link></div><div className="trust-line"><div className="avatar-stack"><span>AO</span><span>MK</span><span>TN</span><span>+2k</span></div><div><div className="stars">★★★★★ <b>4.9/5</b></div><small>Trusted by 12,000+ Nigerians</small></div></div></div>
-    <div className="hero-visual"><div className="visual-glow"/><div className="hero-image-frame"><div className="workshop-art"><div className="art-sun"/><div className="art-wall"/><div className="art-window"><i/><i/><i/><i/></div><div className="art-shelf"/><div className="art-worker"><div className="worker-head"/><div className="worker-body"/><div className="worker-arm"/></div><div className="art-workbench"><div/><div/><div/></div><div className="art-toolbox"><span/><span/><span/></div></div><div className="image-caption"><span className="caption-icon"><ShieldCheck /></span><span><b>Every pro, verified</b><small>Real skills. Real reviews.</small></span><span className="caption-check"><Check /></span></div></div><motion.div className="floating-card match-card" animate={{ y: [0, -7, 0] }} transition={{ duration: 4, repeat: Infinity }}><div className="match-icon"><Sparkles /></div><div><b>Your perfect match</b><small>3 skilled pros nearby</small></div><ArrowUpRight /></motion.div><motion.div className="floating-card rating-card" animate={{ y: [0, 6, 0] }} transition={{ duration: 4.5, repeat: Infinity }}><span className="rating-star"><Star fill="currentColor" /></span><div><b>4.98 <span>★★★★★</span></b><small>Average pro rating</small></div></motion.div></div>
-    <div className="hero-bottom"><span>BUILT FOR YOUR NEIGHBOURHOOD</span><div><span><MapPin /> Lagos</span><span><MapPin /> Abuja</span><span><MapPin /> Port Harcourt</span><span className="more-cities">+ 20 cities</span></div></div></section>
+  const router = useRouter()
+  const [flow, setFlow] = useState<keyof typeof FLOWS>('hire')
+  const [service, setService] = useState('')
+  const [where, setWhere] = useState('')
+  const f = FLOWS[flow]
+  const stats = usePublic<PublicStats>('/public/stats')
+  const pros = usePublic<FeaturedWorker[]>('/public/featured-workers?limit=3')
+  const reviews = usePublic<PublicReview[]>('/public/reviews?limit=3')
+  const statItems = stats ? [
+    { value: fmt(stats.verifiedWorkers || stats.workers), label: stats.verifiedWorkers ? 'Verified professionals' : 'Professionals', show: stats.workers > 0 },
+    { value: fmt(stats.jobsCompleted), label: 'Jobs completed', show: stats.jobsCompleted > 0 },
+    { value: fmt(stats.statesCovered), label: stats.statesCovered === 1 ? 'State covered' : 'States covered', show: stats.statesCovered > 0 },
+    { value: stats.averageRating ? `${stats.averageRating.toFixed(1)}/5` : '', label: 'Average job rating', show: !!stats.averageRating },
+  ].filter((x) => x.show) : []
 
-    <section className="section-wrap" style={{ padding: '70px 20px' }}>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" style={{ textAlign: 'center' }}>
-        {[
-          { label: 'Verified pros', value: '12,000+' },
-          { label: 'Jobs completed', value: '48,000+' },
-          { label: 'Cities covered', value: '20+' },
-          { label: 'Avg. rating', value: '4.9/5' },
-        ].map((s) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .4 }} style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 14, background: '#fff' }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--primary)' }}>{s.value}</div>
-            <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{s.label}</div>
+  const search = (e: FormEvent) => {
+    e.preventDefault()
+    const q = new URLSearchParams({ as: 'client', ...(service.trim() ? { service: service.trim() } : {}), ...(where.trim() ? { where: where.trim() } : {}) })
+    router.push(`/register?${q}`)
+  }
+
+  return (
+    <MarketingFrame>
+      {/* HERO */}
+      <section className="mk-hero">
+        <div className="mk-wrap mk-hero-grid">
+          <div>
+            <Reveal><span className="mk-kicker"><i /> Nigeria&apos;s trusted local services marketplace</span></Reveal>
+            <Reveal delay={0.06}>
+              <h1 className="mk-h1">
+                Good work starts with{' '}
+                <em>
+                  the right people
+                  <svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden><path d="M2 14 C 80 4, 220 4, 298 12" stroke="currentColor" strokeWidth="10" fill="none" strokeLinecap="round" /></svg>
+                </em>.
+              </h1>
+            </Reveal>
+            <Reveal delay={0.12}>
+              <p className="mk-lead">Hire skilled, verified artisans near you, or turn your craft into a thriving business. Every pro is checked and every payment protected.</p>
+            </Reveal>
+            <Reveal delay={0.18}>
+              <form className="mk-search" onSubmit={search} role="search">
+                <label><Search aria-hidden /><input placeholder="What do you need done?" aria-label="Service" value={service} onChange={(e) => setService(e.target.value)} /></label>
+                <label><MapPin aria-hidden /><input placeholder="Your area, e.g. Ikeja" aria-label="Location" value={where} onChange={(e) => setWhere(e.target.value)} /></label>
+                <button className="btn btn-primary">Find a pro <ArrowRight /></button>
+              </form>
+              <div className="mk-popular">
+                <span>Popular:</span>
+                {['Electrician', 'Plumber', 'Cleaner', 'Carpenter'].map((p) => <Link key={p} href="/register?as=client">{p}</Link>)}
+              </div>
+            </Reveal>
+            <Reveal delay={0.24}>
+              <div className="mk-proof">
+                <div className="mk-avatars">
+                  <img src="/images/site/portrait-amaka.jpg" alt="" />
+                  <img src="/images/worker-electrician.jpg" alt="" />
+                  <img src="/images/site/portrait-funke.jpg" alt="" />
+                  <img src="/images/worker-plumber.jpg" alt="" />
+                </div>
+                <div>
+                  {stats?.reviewCount ? (
+                    <>
+                      <b><Star /><Star /><Star /><Star /><Star /> {stats.averageRating?.toFixed(1)}/5</b>
+                      <small>from {fmt(stats.reviewCount)} verified {stats.reviewCount === 1 ? 'review' : 'reviews'}</small>
+                    </>
+                  ) : (
+                    <>
+                      <b><BadgeCheck /> Verified local pros</b>
+                      <small>Reviews only from completed, paid jobs</small>
+                    </>
+                  )}
+                </div>
+              </div>
+            </Reveal>
+          </div>
+
+          <motion.div className="mk-collage" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}>
+            <div className="mk-collage-main"><img src="/images/site/electrician-at-work.jpg" alt="An electrician in a hard hat repairing a fuse box" /></div>
+            <div className="mk-collage-side"><img src="/images/worker-plumber.jpg" alt="A smiling plumber fixing a sink" /></div>
+            <Float className="mk-float f1" delay={0.5}>
+              <span className="mk-float-icon"><ShieldCheck /></span>
+              <span><b>ID & location verified</b><small>Background-checked pro</small></span>
+            </Float>
+            <Float className="mk-float f2" delay={0.8} distance={8}>
+              <span className="mk-float-icon solid"><Sparkles /></span>
+              <span><b>12 pros near you</b><small>Matched in 4 minutes</small></span>
+            </Float>
+            <Float className="mk-float f3" delay={1.1} distance={12}>
+              <span><Stars /><b style={{ marginTop: 4 }}>“Neat, fast and fair.”</b><small>Tunde A. · Rewiring job</small></span>
+            </Float>
           </motion.div>
-        ))}
-      </div>
-    </section>
+        </div>
+      </section>
 
-    <section className="section-wrap" style={{ padding: '20px 20px 70px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
-        <div><span className="section-kicker">FEATURED PROS</span><h2 style={{ fontSize: 28, letterSpacing: -1, margin: '6px 0 0' }}>Top-rated professionals near you</h2></div>
-        <Link href="/features" className="text-link">View all <ArrowRight /></Link>
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {workers.map((w, i) => (
-          <motion.article key={w.name} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * .08, duration: .45 }} style={{ border: '1px solid var(--line)', borderRadius: 16, overflow: 'hidden', background: '#fff' }}>
-            <div style={{ position: 'relative', height: 200 }}>
-              <Image src={w.image} alt={w.name} fill style={{ objectFit: 'cover' }} sizes="(max-width:760px) 100vw, 33vw" priority={i === 0} />
+      {/* STATS */}
+      <section className="mk-section tight" style={{ paddingTop: 0 }}>
+        <div className="mk-wrap">
+          <Reveal>
+            <div className="mk-stats" hidden={!statItems.length}>
+              {statItems.map((s) => <div className="mk-stat" key={s.label}><b><CountUp value={s.value} /></b><span>{s.label}</span></div>)}
             </div>
-            <div style={{ padding: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <b style={{ fontSize: 15 }}>{w.name}</b>
-                <span style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 13 }}>★ {w.rating}</span>
+          </Reveal>
+          <div className="mk-cities">
+            {(stats?.topStates?.length ? stats.topStates.slice(0, 7) : []).map((c) => <span key={c}><MapPin /> {c}</span>)}
+            {stats && stats.statesCovered > 7 && <span style={{ color: 'var(--teal-700)' }}>+ {stats.statesCovered - 7} more</span>}
+            {stats && !stats.topStates?.length && <span><MapPin /> Available in all 36 states and the FCT</span>}
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section className="mk-section mk-canvas">
+        <div className="mk-wrap">
+          <div className="mk-head">
+            <Reveal>
+              <span className="mk-kicker"><i /> A hand for every job</span>
+              <h2 className="mk-h2">What do you <span>need done?</span></h2>
+              <p className="mk-lead">From a dripping tap to a full rewire. Browse trusted pros in the trades Nigerians book most.</p>
+            </Reveal>
+            <Link href="/features" className="text-link">Explore all services <ArrowRight /></Link>
+          </div>
+          <div className="mk-cats">
+            {CATEGORIES.map((c, i) => (
+              <Reveal key={c.name} delay={i * 0.05} className="mk-cat">
+                <Link href="/register?as=client" style={{ position: 'absolute', inset: 0 }} aria-label={`Hire for ${c.name}`}>
+                  <img src={c.img} alt={c.alt} />
+                  <div className="mk-cat-body">
+                    <div><h3>{c.name}</h3><p>{c.text}</p></div>
+                    <span className="mk-cat-arrow"><ArrowUpRight /></span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+          <div className="mk-chips">
+            {MORE.map(({ name, Icon }) => <Link key={name} href="/register?as=client"><Icon /> {name}</Link>)}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="mk-section" id="how">
+        <div className="mk-wrap">
+          <div className="mk-head mk-center">
+            <Reveal>
+              <span className="mk-kicker"><i /> Simple by design</span>
+              <h2 className="mk-h2">From &ldquo;I need help&rdquo; to <span>all sorted.</span></h2>
+              <p className="mk-lead">Two sides, one simple flow. Pick yours.</p>
+            </Reveal>
+            <LayoutGroup>
+              <div className="mk-segment" role="tablist" aria-label="Choose a flow">
+                {(Object.keys(FLOWS) as (keyof typeof FLOWS)[]).map((k) => {
+                  const Icon = FLOWS[k].Icon
+                  return (
+                    <button key={k} role="tab" aria-selected={flow === k} onClick={() => setFlow(k)}>
+                      {flow === k && <motion.span layoutId="seg" className="pill" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                      <Icon /> {FLOWS[k].label}
+                    </button>
+                  )
+                })}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 2 }}>{w.skill}</div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12 }}>
-                <span style={{ color: 'var(--muted-foreground)' }}><MapPin size={12} /> {w.location}</span>
-                <span style={{ fontWeight: 600 }}>{w.rate}</span>
+            </LayoutGroup>
+          </div>
+          <AnimatePresence mode="wait">
+            <motion.div key={flow} className="mk-steps-grid" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }} style={{ marginTop: 0 }}>
+              <div className="mk-steps">
+                {f.steps.map(([t, d], i) => (
+                  <div className="mk-step" key={t}>
+                    <span className="mk-step-num">0{i + 1}</span>
+                    <div><h3>{t}</h3><p>{d}</p></div>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+                  <Link href={flow === 'hire' ? '/register?as=client' : '/register?as=worker'} className="btn btn-primary">{flow === 'hire' ? 'Post a job free' : 'Create your profile'} <ArrowRight /></Link>
+                  <Link href="/how-it-works" className="btn btn-outline">See the full process</Link>
+                </div>
               </div>
-              <div style={{ marginTop: 12 }}>
-                <Link href="/login" className="button button-outline button-small" style={{ width: '100%' }}>View profile <ArrowRight size={13} /></Link>
+              <div className="mk-steps-visual">
+                <img src={f.img} alt={f.alt} />
+                <div className="mk-float">
+                  <span className="mk-float-icon solid"><CheckCircle2 /></span>
+                  <span><b>{f.float.title}</b><small>{f.float.sub}</small></span>
+                </div>
               </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </section>
+
+      {/* TRUST */}
+      <section className="mk-section mk-dark" id="trust">
+        <div className="mk-wrap">
+          <div className="mk-split">
+            <Reveal>
+              <span className="mk-kicker"><i /> Trust, built in</span>
+              <h2 className="mk-h2">Safety isn&apos;t a feature. <span>It&apos;s the foundation.</span></h2>
+              <p className="mk-lead">Every layer of Trovia is designed so you can hire, or be hired, with confidence.</p>
+              <ul className="mk-checks">
+                <li><CheckCircle2 /><span><b>Two-step sign-up.</b> Every account confirms a one-time code before it can post or apply.</span></li>
+                <li><CheckCircle2 /><span><b>Disputes handled by people.</b> Our team reviews evidence from both sides and resolves fairly.</span></li>
+                <li><CheckCircle2 /><span><b>Your data stays yours.</b> Contact details are shared only after you agree to work together.</span></li>
+              </ul>
+              <Link href="/features#trust" className="btn btn-white">How we keep you safe <ArrowRight /></Link>
+            </Reveal>
+            <div className="mk-features" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+              {TRUST.map(({ Icon, title, text }, i) => (
+                <Reveal key={title} delay={i * 0.08} className="mk-feature">
+                  <span className="mk-feature-icon"><Icon /></span>
+                  <h3 className="mk-h3">{title}</h3>
+                  <p>{text}</p>
+                </Reveal>
+              ))}
             </div>
-          </motion.article>
-        ))}
-      </div>
-    </section>
+          </div>
+        </div>
+      </section>
 
-    <section className="category-section section-wrap"><div className="section-heading"><div><span className="section-kicker">A HAND FOR EVERY JOB</span><h2>What do you need done?</h2></div><Link href="/features" className="text-link">Browse all services <ArrowRight /></Link></div><div className="category-grid">{categories.map((name, i) => <Link className="category-tile" href="/features" key={name}><span className={`category-symbol symbol-${i}`}><BriefcaseBusiness /></span><span><b>{name}</b><small>{[124, 86, 53, 71, 38, 42][i]}+ pros near you</small></span><ArrowUpRight /></Link>)}</div></section>
+      {/* FEATURED PROS */}
+      <section className="mk-section" hidden={!pros?.length}>
+        <div className="mk-wrap">
+          <div className="mk-head">
+            <Reveal>
+              <span className="mk-kicker"><i /> Featured pros</span>
+              <h2 className="mk-h2">Top-rated people, <span>near you.</span></h2>
+            </Reveal>
+            <Link href="/register?as=client" className="text-link">Browse all pros <ArrowRight /></Link>
+          </div>
+          <div className="mk-pros">
+            {(pros || []).map((p, i) => (
+              <Reveal key={p.id} delay={i * 0.08} as="article" className="mk-pro">
+                <div className="mk-pro-img">
+                  {p.avatarUrl ? <img src={p.avatarUrl} alt={`${p.fullName}${p.headline ? `, ${p.headline}` : ''}`} /> : <span className="mk-pro-initials" aria-hidden>{p.fullName.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>}
+                  {p.locationVerified && <span className="mk-pro-badge"><BadgeCheck /> Verified location</span>}
+                </div>
+                <div className="mk-pro-body">
+                  <div className="mk-pro-top">
+                    <div><h3>{p.fullName}</h3><p className="mk-pro-skill">{p.headline || p.skills.join(', ') || 'Skilled professional'}</p></div>
+                    <span className="mk-pro-rating"><Star /> {p.reviewCount ? p.averageRating.toFixed(1) : 'New'}</span>
+                  </div>
+                  <div className="mk-pro-meta">
+                    {p.location && <span><MapPin /> {p.location}</span>}
+                    <span><ClipboardList /> {p.completedJobs} {p.completedJobs === 1 ? 'job' : 'jobs'}</span>
+                    {p.hourlyRate ? <b>₦{fmt(p.hourlyRate)}/hr</b> : null}
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <section className="how-section"><div className="section-wrap how-inner"><div className="how-intro"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>From &ldquo;I need help&rdquo; to <span>all sorted.</span></h2><p>No endless searching. No guesswork. Just good people, great work, right around the corner.</p><Link href="/how-it-works" className="button button-primary">See how it works <ArrowRight /></Link></div><div className="steps-list"><article><span className="step-icon"><MapPin /></span><div><h3>Tell us what you need</h3><p>Post a job in minutes. Add your location and we&apos;ll find skilled people close by.</p></div></article><article><span className="step-icon"><ShieldCheck /></span><div><h3>Meet trusted local pros</h3><p>Browse verified profiles, real reviews, and clear quotes before you choose.</p></div></article><article><span className="step-icon"><Check /></span><div><h3>Get it done, together</h3><p>Chat, agree on details, and leave a review when the work is complete.</p></div></article></div></div></section>
+      {/* BUSINESSES */}
+      <section className="mk-section mk-tint">
+        <div className="mk-wrap mk-split reverse">
+          <Reveal className="mk-split-media"><img src="/images/site/business-team.jpg" alt="Two colleagues high-fiving across a desk" /></Reveal>
+          <Reveal delay={0.08}>
+            <span className="mk-kicker"><i /> For businesses</span>
+            <h2 className="mk-h2">Staff every site <span>from one dashboard.</span></h2>
+            <p className="mk-lead">Property managers, contractors and facility teams use Trovia to post jobs in bulk, track progress and pay many pros at once.</p>
+            <ul className="mk-checks">
+              <li><Wallet /><span><b>One wallet, many jobs.</b> Fund once, release per milestone.</span></li>
+              <li><MessageCircle /><span><b>Shortlist and chat</b> with applicants without sharing your number.</span></li>
+              <li><ClipboardList /><span><b>Hiring history</b> and reviews for every worker you&apos;ve used.</span></li>
+            </ul>
+            <Link href="/pricing" className="btn btn-primary">See business plans <ArrowRight /></Link>
+          </Reveal>
+        </div>
+      </section>
 
-    <section className="section-wrap" style={{ padding: '20px 20px 70px' }}>
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <span className="section-kicker">TESTIMONIALS</span>
-        <h2 style={{ fontSize: 28, letterSpacing: -1, margin: '6px 0 0' }}>Loved by clients and pros</h2>
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {testimonials.map((t, i) => (
-          <motion.div key={t.name} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * .08, duration: .4 }} style={{ border: '1px solid var(--line)', borderRadius: 16, padding: 20, background: '#fff' }}>
-            <div style={{ color: 'var(--primary)', marginBottom: 8 }}>{'★'.repeat(t.rating)}</div>
-            <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--muted-foreground)', margin: '0 0 12px' }}>&ldquo;{t.text}&rdquo;</p>
-            <b style={{ fontSize: 13 }}>{t.name}</b>
-          </motion.div>
-        ))}
-      </div>
-    </section>
+      {/* TESTIMONIALS */}
+      <section className="mk-section" hidden={!reviews?.length}>
+        <div className="mk-wrap">
+          <div className="mk-head mk-center">
+            <Reveal>
+              <span className="mk-kicker"><i /> Loved on both sides</span>
+              <h2 className="mk-h2">People who get things done, <span>with Trovia.</span></h2>
+            </Reveal>
+          </div>
+          <div className="mk-quotes">
+            {(reviews || []).map((q, i) => (
+              <Reveal key={q.id} delay={i * 0.08} className={`mk-quote ${i === 0 ? 'feature' : ''}`}>
+                <Stars count={q.rating} />
+                <blockquote>&ldquo;{q.comment}&rdquo;</blockquote>
+                <figcaption>
+                  {q.reviewerAvatar ? <img src={q.reviewerAvatar} alt="" /> : <span className="initials">{q.reviewer.slice(0, 1)}</span>}
+                  <span><b>{q.reviewer}</b><small>{[q.category ? `Hired for ${q.category.toLowerCase()}` : 'Client', q.reviewerState].filter(Boolean).join(' · ')}</small></span>
+                </figcaption>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <section className="cta-band section-wrap"><div><span className="section-kicker">YOUR NEXT CHAPTER STARTS HERE</span><h2>Your skills deserve to be found.</h2><p>Join thousands of local professionals growing their business on Trovia.</p></div><Link href="/login" className="button button-white">Create your free profile <ArrowRight /></Link><div className="cta-stamp"><Wrench /></div></section>
-    <footer className="site-footer"><Link href="/" className="brand"><img src="/logo.png" alt="Trovia" className="brand-logo" /> <span>Trovia</span></Link><span>Local talent. Real impact.</span><div><Link href="/features">Services</Link><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link></div><small>© 2025 Trovia Technologies</small></footer>
-  </main>
+      {/* FAQ */}
+      <section className="mk-section mk-canvas">
+        <div className="mk-wrap mk-faq-grid">
+          <Reveal>
+            <span className="mk-kicker"><i /> FAQ</span>
+            <h2 className="mk-h2">Questions, <span>answered.</span></h2>
+            <p className="mk-lead">Can&apos;t find what you&apos;re looking for? Our help centre covers everything from verification to payouts.</p>
+            <Link href="/features#faq" className="btn btn-outline" style={{ marginTop: 24 }}>Visit help centre</Link>
+          </Reveal>
+          <Reveal delay={0.08}><Faq items={COMMON_FAQ} /></Reveal>
+        </div>
+      </section>
+
+      <DualCta />
+    </MarketingFrame>
+  )
 }

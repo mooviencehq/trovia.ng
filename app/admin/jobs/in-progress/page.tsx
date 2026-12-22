@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="In-progress jobs"
-  description="Jobs currently being executed."
-  metrics={[
-    ['In progress', '342', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['Reference', 'Title', 'Client', 'Location', 'Status', 'Apps']}
-  rows={[
-    ['#JOB-1051', 'Fix leaking roof', 'BrightSpark', 'Abuja', 'In progress', '5 apps']
-  ]}
-    />
-  )
-}
+'use client'
+import { AdminJobs } from '@/components/admin-pages'
+export default function Page() { return <AdminJobs title="In-progress jobs" description="Jobs where a worker has been hired." params={{ status: 'IN_PROGRESS' }} /> }

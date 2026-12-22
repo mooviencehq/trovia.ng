@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Community radius settings"
-  description="Configure community search radius."
-  metrics={[
-    ['Communities', '12,000', 'Stable', 'users']
-  ]}
-  filters={['All']}
-  columns={['Community', 'State', 'Radius (km)', 'Status', 'Updated']}
-  rows={[
-    ['Ikeja', 'Lagos', '10', 'Active', 'Jun 12']
-  ]}
-    />
-  )
-}
+'use client'
+import { SettingsGroup } from '@/components/admin-settings'
+export default function Page() { return <SettingsGroup title="Community radius" description="How close is close enough for location checks and job matching." keys={["locations.verificationRadiusKm","locations.defaultJobRadiusKm"]} /> }

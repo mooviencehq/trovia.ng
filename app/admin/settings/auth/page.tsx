@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Authentication settings"
-  description="Configure authentication."
-  metrics={[
-    ['Settings', '8', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['Setting', 'Value', 'Status', 'Updated']}
-  rows={[
-    ['OTP length', '6', 'Active', 'Jun 12']
-  ]}
-    />
-  )
-}
+'use client'
+import { SettingsGroup } from '@/components/admin-settings'
+export default function Page() { return <SettingsGroup title="Authentication settings" description="Who can sign up, and how they prove who they are." keys={["auth.allowSelfRegistration","auth.requireEmailVerification"]} /> }

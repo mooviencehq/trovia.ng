@@ -1,18 +1,11 @@
-import { ManagementPage } from '@/components/management-page'
-
+'use client'
+import { PageHeader } from '@/components/app-ui'
+import { WithdrawPanel } from '@/components/money'
 export default function Page() {
   return (
-    <ManagementPage
-  title="Billing"
-  description="Billing details."
-  metrics={[
-    ['Invoices', '3', 'Stable', 'money']
-  ]}
-  filters={['All']}
-  columns={['Invoice', 'Amount', 'Status', 'Date']}
-  rows={[
-    ['INV-1001', '₦2,000', 'Paid', 'Jun 01']
-  ]}
-    />
+    <div>
+      <PageHeader title="Billing & payouts" description="Your bank account for refunds and withdrawals from your wallet." />
+      <WithdrawPanel />
+    </div>
   )
 }

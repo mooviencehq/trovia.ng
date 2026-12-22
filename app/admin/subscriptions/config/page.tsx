@@ -1,18 +1,3 @@
-import { ManagementPage } from '@/components/management-page'
-
-export default function Page() {
-  return (
-    <ManagementPage
-  title="Plan configuration"
-  description="Configure subscription plans."
-  metrics={[
-    ['Plans', '3', 'Stable', 'jobs']
-  ]}
-  filters={['All']}
-  columns={['Plan', 'Price', 'Features', 'Status']}
-  rows={[
-    ['Professional', '₦2,000/mo', 'Verified badge', 'Active']
-  ]}
-    />
-  )
-}
+'use client'
+import { SettingsGroup } from '@/components/admin-settings'
+export default function Page() { return <SettingsGroup title="Plan configuration" description="Prices and limits for each plan." keys={["plans.prices","plans.freeApplicationLimit","fees.commissionRate","fees.reducedCommissionRate"]} /> }

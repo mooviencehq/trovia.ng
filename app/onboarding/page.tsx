@@ -1,55 +1,100 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Check, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { useAppSelector, useAuthHydrated } from '@/lib/redux/store'
+import { getAccessToken } from '@/lib/auth/session'
+import { useApi } from '@/lib/hooks'
+import { FeedbackHost } from '@/components/app-ui'
+import { LocationSettings, ProfileForm } from '@/components/account'
+import { PortfolioEditor, SkillsEditor, WorkerProfileEditor, WorkerVerification } from '@/components/worker-profile'
+import { ClientVerification, CompanyProfile } from '@/components/client-pages'
 
-const steps = ['Personal information', 'Location verification', 'Skills & categories', 'Experience', 'Portfolio', 'Availability', 'Verification documents', 'Profile preview']
+type Step = { key: string; title: string; hint: string; body: React.ReactNode; done?: (s: any) => boolean }
 
+const WORKER_STEPS: Step[] = [
+  { key: 'details', title: 'Your details', hint: 'Add a clear photo and check your contact details.', body: <ProfileForm />, done: (s) => !!s?.checklist?.find((c: any) => c.key === 'photo')?.done },
+  { key: 'location', title: 'Location', hint: 'Choose your community and confirm it with GPS so nearby clients find you.', body: <LocationSettings />, done: (s) => !!s?.locationVerified },
+  { key: 'skills', title: 'Skills', hint: 'Pick the work you do. Jobs are matched on these.', body: <SkillsEditor />, done: (s) => !!s?.checklist?.find((c: any) => c.key === 'skills')?.done },
+  { key: 'about', title: 'About you', hint: 'A headline and short bio help clients choose you.', body: <WorkerProfileEditor section="about" />, done: (s) => !!s?.checklist?.find((c: any) => c.key === 'headline')?.done },
+  { key: 'experience', title: 'Experience & rate', hint: 'Years of experience and your usual hourly rate.', body: <WorkerProfileEditor section="experience" /> },
+  { key: 'availability', title: 'Availability', hint: 'Let clients know when you can take work.', body: <WorkerProfileEditor section="availability" /> },
+  { key: 'portfolio', title: 'Portfolio', hint: 'Photos of past work make the biggest difference.', body: <PortfolioEditor />, done: (s) => !!s?.checklist?.find((c: any) => c.key === 'portfolio')?.done },
+  { key: 'verify', title: 'Verification', hint: 'Upload your ID to earn the verified badge.', body: <WorkerVerification />, done: (s) => !!s?.checklist?.find((c: any) => c.key === 'id')?.done },
+]
+
+const CLIENT_STEPS: Step[] = [
+  { key: 'details', title: 'Your details', hint: 'Your name, photo and contact details.', body: <ProfileForm /> },
+  { key: 'location', title: 'Location', hint: 'Where your jobs usually are, so we show nearby pros.', body: <LocationSettings />, done: (s) => !!s?.locationVerified },
+  { key: 'company', title: 'Employer profile', hint: 'Tell workers who they’ll be working for.', body: <CompanyProfile /> },
+  { key: 'verify', title: 'Verification', hint: 'Verified employers get more and faster applications.', body: <ClientVerification /> },
+]
+
+/** Guided profile setup after sign-up. Every step saves straight to your account. */
 export default function OnboardingPage() {
   const router = useRouter()
+  const user = useAppSelector((s) => s.auth.user)
+  const hydrated = useAuthHydrated()
   const [current, setCurrent] = useState(0)
-  const [completed, setCompleted] = useState<number[]>([])
+  const [as, setAs] = useState<'worker' | 'client' | null>(null)
 
-  const accountType = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('accountType') || 'worker' : 'worker'
-  const dest = accountType === 'client' ? '/client/overview' : '/dashboard/overview'
+  useEffect(() => {
+    if (!hydrated) return
+    if (!user || !getAccessToken()) return router.replace('/login?next=/onboarding')
+    if (user.accountType === 'ADMIN') return router.replace('/admin/overview')
+    const asked = new URLSearchParams(window.location.search).get('as')
+    if (user.accountType === 'CLIENT') setAs('client')
+    else if (user.accountType === 'WORKER') setAs('worker')
+    else setAs(asked === 'client' ? 'client' : 'worker')
+  }, [hydrated, user, router])
 
-  const next = () => {
-    setCompleted((c) => (c.includes(current) ? c : [...c, current]))
-    if (current < steps.length - 1) setCurrent(current + 1)
-    else router.push(dest)
-  }
+  const stats = useApi<any>(user && as ? '/users/me/dashboard-stats' : null)
+  if (!as) return null
+
+  const steps = as === 'client' ? CLIENT_STEPS : WORKER_STEPS
+  const step = steps[current]
+  const home = as === 'client' ? '/client/overview' : '/dashboard/overview'
+  const isDone = (s: Step) => !!s.done?.(stats.data)
+  const go = (i: number) => { setCurrent(i); stats.reload(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
-    <main style={{ minHeight: '100vh', background: '#f0fdfa', padding: '40px 20px' }}>
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        <h1 style={{ fontSize: 26, letterSpacing: '-1px', marginBottom: 6 }}>Complete your profile</h1>
-        <p style={{ color: '#777382', fontSize: 13, marginBottom: 24 }}>Step {current + 1} of {steps.length}: {steps[current]}</p>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
-          {steps.map((_, i) => (
-            <span key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i <= current ? '#26a69a' : '#ccece8' }} />
-          ))}
-        </div>
-        <div style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 14, padding: 24, minHeight: 260 }}>
-          <h2 style={{ fontSize: 16, marginBottom: 8 }}>{steps[current]}</h2>
-          <p style={{ color: '#777382', fontSize: 12, marginBottom: 16 }}>Fill in the details for this step. This is a demo wizard; data is not persisted.</p>
-          <div style={{ display: 'grid', gap: 12 }}>
-            <input className="auth-input" placeholder={`${steps[current]} details...`} />
-            <textarea className="auth-input" style={{ height: 90, padding: 12 }} placeholder="Additional notes..." />
-          </div>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
-          <button className="button button-outline button-small" onClick={() => current > 0 && setCurrent(current - 1)} disabled={current === 0}>Back</button>
-          <button className="button button-primary button-small" onClick={next}>
-            {current === steps.length - 1 ? 'Finish' : 'Continue'} <ArrowRight />
-          </button>
-        </div>
-        <div style={{ marginTop: 16, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+    <main className="onboarding">
+      <FeedbackHost />
+      <div className="onboarding-wrap">
+        <header className="onboarding-head">
+          <Link href="/" className="brand"><img src="/logo.png" alt="" className="brand-logo" /><span>Trovia</span></Link>
+          <Link className="btn btn-ghost btn-sm" href={home}>Skip for now</Link>
+        </header>
+
+        <h1>{as === 'client' ? 'Set up your employer profile' : 'Set up your work profile'}</h1>
+        <p className="muted">Step {current + 1} of {steps.length}. Everything saves as you go, and you can finish later from your dashboard.</p>
+
+        <ol className="onboarding-steps" aria-label="Steps">
           {steps.map((s, i) => (
-            <span key={s} style={{ fontSize: 10, padding: '4px 8px', borderRadius: 6, background: completed.includes(i) ? '#e8f7ee' : '#e0f2f1', color: completed.includes(i) ? '#1f7a45' : '#777382', display: 'flex', alignItems: 'center', gap: 4 }}>
-              {completed.includes(i) && <Check size={10} />} {s}
-            </span>
+            <li key={s.key}>
+              <button aria-current={i === current ? 'step' : undefined} data-done={isDone(s) || undefined} onClick={() => go(i)}>
+                <span className="dot">{isDone(s) ? <Check /> : i + 1}</span>
+                <span>{s.title}</span>
+              </button>
+            </li>
           ))}
+        </ol>
+
+        <section className="onboarding-card">
+          <h2>{step.title}</h2>
+          <p className="muted">{step.hint}</p>
+          <div className="onboarding-body">{step.body}</div>
+        </section>
+
+        <div className="onboarding-nav">
+          <button className="btn btn-outline" onClick={() => go(current - 1)} disabled={current === 0}><ArrowLeft /> Back</button>
+          {current < steps.length - 1 ? (
+            <button className="btn btn-primary" onClick={() => go(current + 1)}>Next <ArrowRight /></button>
+          ) : (
+            <button className="btn btn-primary" onClick={() => router.push(home)}>Go to dashboard <ArrowRight /></button>
+          )}
         </div>
       </div>
     </main>
