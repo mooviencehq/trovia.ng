@@ -10,6 +10,7 @@ import { getAccessToken, homePathFor } from '@/lib/auth/session'
 
 const LINKS = [
   { href: '/', label: 'Home' },
+  { href: '/showcase', label: 'Showcase' },
   { href: '/features', label: 'Features' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/pricing', label: 'Pricing' },
@@ -64,9 +65,10 @@ export function SiteHeader() {
           {open ? <X /> : <Menu />}
         </button>
       </div>
-      <AnimatePresence>
-        {open && (
-          <motion.nav className="mk-mobile" aria-label="Mobile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {open ? (
+        <>
+          <div className="mk-mobile-backdrop" onClick={() => setOpen(false)} />
+          <nav className="mk-mobile" aria-label="Mobile">
             {LINKS.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
             {dashboard ? (
               <Link href={dashboard} className="btn btn-primary btn-block">Go to dashboard <ArrowRight /></Link>
@@ -76,9 +78,9 @@ export function SiteHeader() {
                 <Link href="/login" className="btn btn-outline btn-block">Sign in</Link>
               </>
             )}
-          </motion.nav>
-        )}
-      </AnimatePresence>
+          </nav>
+        </>
+      ) : null}
     </header>
   )
 }

@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, ClipboardList, Droplets, Hammer,
-  Lock, MapPin, MessageCircle, Search, ShieldCheck, Sparkles, Star, Wallet, Wrench, Zap, Leaf, Scissors,
+  Lock, MapPin, MessageCircle, Search, ShieldCheck, Star, Wallet, Wrench, Zap, Leaf, Scissors,
   Truck, Camera,
 } from 'lucide-react'
 import { DualCta, Faq, COMMON_FAQ, MarketingFrame } from '@/components/marketing/chrome'
-import { CountUp, Float, Reveal } from '@/components/marketing/motion'
+import { CountUp, Reveal } from '@/components/marketing/motion'
 import api from '@/lib/api'
 
 type PublicStats = { workers: number; verifiedWorkers: number; clients: number; jobsCompleted: number; openJobs: number; statesCovered: number; averageRating: number | null; reviewCount: number; topStates: string[] }
@@ -90,80 +90,42 @@ export function LandingPage() {
 
   const search = (e: FormEvent) => {
     e.preventDefault()
-    const q = new URLSearchParams({ as: 'client', ...(service.trim() ? { service: service.trim() } : {}), ...(where.trim() ? { where: where.trim() } : {}) })
-    router.push(`/register?${q}`)
+    const term = [service.trim(), where.trim()].filter(Boolean).join(' ')
+    const q = new URLSearchParams()
+    if (term) q.set('search', term)
+    router.push(`/showcase?${q.toString()}`)
   }
 
   return (
     <MarketingFrame>
       {/* HERO */}
       <section className="mk-hero">
-        <div className="mk-wrap mk-hero-grid">
-          <div>
-            <Reveal><span className="mk-kicker"><i /> Nigeria&apos;s trusted local services marketplace</span></Reveal>
-            <Reveal delay={0.06}>
-              <h1 className="mk-h1">
-                Good work starts with{' '}
-                <em>
-                  the right people
-                  <svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden><path d="M2 14 C 80 4, 220 4, 298 12" stroke="currentColor" strokeWidth="10" fill="none" strokeLinecap="round" /></svg>
-                </em>.
-              </h1>
-            </Reveal>
-            <Reveal delay={0.12}>
-              <p className="mk-lead">Hire skilled, verified artisans near you, or turn your craft into a thriving business. Every pro is checked and every payment protected.</p>
-            </Reveal>
-            <Reveal delay={0.18}>
-              <form className="mk-search" onSubmit={search} role="search">
-                <label><Search aria-hidden /><input placeholder="What do you need done?" aria-label="Service" value={service} onChange={(e) => setService(e.target.value)} /></label>
-                <label><MapPin aria-hidden /><input placeholder="Your area, e.g. Ikeja" aria-label="Location" value={where} onChange={(e) => setWhere(e.target.value)} /></label>
-                <button className="btn btn-primary">Find a pro <ArrowRight /></button>
-              </form>
-              <div className="mk-popular">
-                <span>Popular:</span>
-                {['Electrician', 'Plumber', 'Cleaner', 'Carpenter'].map((p) => <Link key={p} href="/register?as=client">{p}</Link>)}
-              </div>
-            </Reveal>
-            <Reveal delay={0.24}>
-              <div className="mk-proof">
-                <div className="mk-avatars">
-                  <img src="/images/site/portrait-amaka.jpg" alt="" />
-                  <img src="/images/worker-electrician.jpg" alt="" />
-                  <img src="/images/site/portrait-funke.jpg" alt="" />
-                  <img src="/images/worker-plumber.jpg" alt="" />
-                </div>
-                <div>
-                  {stats?.reviewCount ? (
-                    <>
-                      <b><Star /><Star /><Star /><Star /><Star /> {stats.averageRating?.toFixed(1)}/5</b>
-                      <small>from {fmt(stats.reviewCount)} verified {stats.reviewCount === 1 ? 'review' : 'reviews'}</small>
-                    </>
-                  ) : (
-                    <>
-                      <b><BadgeCheck /> Verified local pros</b>
-                      <small>Reviews only from completed, paid jobs</small>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Reveal>
-          </div>
-
-          <motion.div className="mk-collage" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}>
-            <div className="mk-collage-main"><img src="/images/site/electrician-at-work.jpg" alt="An electrician in a hard hat repairing a fuse box" /></div>
-            <div className="mk-collage-side"><img src="/images/worker-plumber.jpg" alt="A smiling plumber fixing a sink" /></div>
-            <Float className="mk-float f1" delay={0.5}>
-              <span className="mk-float-icon"><ShieldCheck /></span>
-              <span><b>ID & location verified</b><small>Background-checked pro</small></span>
-            </Float>
-            <Float className="mk-float f2" delay={0.8} distance={8}>
-              <span className="mk-float-icon solid"><Sparkles /></span>
-              <span><b>12 pros near you</b><small>Matched in 4 minutes</small></span>
-            </Float>
-            <Float className="mk-float f3" delay={1.1} distance={12}>
-              <span><Stars /><b style={{ marginTop: 4 }}>“Neat, fast and fair.”</b><small>Tunde A. · Rewiring job</small></span>
-            </Float>
-          </motion.div>
+        <div className="mk-wrap mk-hero-inner">
+          <Reveal><span className="mk-kicker"><i /> Nigeria&apos;s trusted local services marketplace</span></Reveal>
+          <Reveal delay={0.06}>
+            <h1 className="mk-h1">Good work starts with <em>the right people</em>.</h1>
+          </Reveal>
+          <Reveal delay={0.12}>
+            <p className="mk-lead">Hire skilled, verified artisans near you, or turn your craft into a thriving business. Every pro is checked and every payment protected.</p>
+          </Reveal>
+          <Reveal delay={0.18}>
+            <form className="mk-search" onSubmit={search} role="search">
+              <label><Search aria-hidden /><input placeholder="What do you need done?" aria-label="Service" value={service} onChange={(e) => setService(e.target.value)} /></label>
+              <label><MapPin aria-hidden /><input placeholder="Your area, e.g. Ikeja" aria-label="Location" value={where} onChange={(e) => setWhere(e.target.value)} /></label>
+              <button className="btn btn-primary">Find a pro <ArrowRight /></button>
+            </form>
+            <div className="mk-popular">
+              <span>Popular:</span>
+              {['Electrician', 'Plumber', 'Cleaner', 'Carpenter'].map((p) => <Link key={p} href={`/showcase?search=${p}`}>{p}</Link>)}
+            </div>
+          </Reveal>
+          <Reveal delay={0.24} className="mk-hero-media">
+            <img src="/images/site/electrician-at-work.jpg" alt="An electrician in a hard hat repairing a fuse box" />
+            <span className="mk-hero-tag">
+              <ShieldCheck />
+              <span><b>Verified pros, protected payments</b><small>ID, location and escrow on every job</small></span>
+            </span>
+          </Reveal>
         </div>
       </section>
 

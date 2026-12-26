@@ -187,28 +187,17 @@ const NAV: Record<Role, NavSection[]> = {
       { label: 'Find work', Icon: Search, items: [
         { name: 'Discover', href: '/dashboard/find-work', Icon: Search },
         { name: 'Recommended', href: '/dashboard/find-work/recommended', Icon: Sparkles },
-        { name: 'Nearby', href: '/dashboard/find-work/nearby', Icon: MapPin },
         { name: 'External', href: '/dashboard/find-work/external', Icon: Globe },
-        { name: 'Saved', href: '/dashboard/find-work/saved', Icon: Bookmark },
-        { name: 'Recent', href: '/dashboard/find-work/recent', Icon: Clock },
-        { name: 'Alerts', href: '/dashboard/find-work/alerts', Icon: Bell },
       ]},
       { label: 'Applications', Icon: FileText, items: [
         { name: 'All', href: '/dashboard/applications', Icon: FileText },
-        { name: 'Shortlisted', href: '/dashboard/applications/shortlisted', Icon: Star },
-        { name: 'Interview', href: '/dashboard/applications/interview', Icon: MessageCircle },
-        { name: 'Accepted', href: '/dashboard/applications/accepted', Icon: CheckCircle2 },
-        { name: 'Rejected', href: '/dashboard/applications/rejected', Icon: XCircle },
+        { name: 'Ongoing', href: '/dashboard/applications/ongoing', Icon: Activity },
+        { name: 'Completed', href: '/dashboard/applications/completed', Icon: CheckCircle2 },
+        { name: 'Saved', href: '/dashboard/applications/saved', Icon: Bookmark },
       ]},
       { label: 'Work & earnings', Icon: Wallet, items: [
-        { name: 'Active', href: '/dashboard/work/active', Icon: Activity },
-        { name: 'In progress', href: '/dashboard/work/in-progress', Icon: Truck },
-        { name: 'Completed', href: '/dashboard/work/completed', Icon: CheckCircle2 },
-        { name: 'History', href: '/dashboard/work/history', Icon: History },
-        { name: 'Earnings', href: '/dashboard/earnings/summary', Icon: Wallet },
-        { name: 'Withdraw', href: '/dashboard/earnings/withdraw', Icon: Landmark },
-        { name: 'Transactions', href: '/dashboard/earnings/transactions', Icon: CreditCard },
-        { name: 'Subscriptions', href: '/dashboard/earnings/subscriptions', Icon: Store },
+        { name: 'Work progress', href: '/dashboard/work', Icon: Activity },
+        { name: 'Earnings', href: '/dashboard/earnings', Icon: Wallet },
       ]},
       { label: 'Communication', Icon: MessageCircle, items: [
         { name: 'Messages', href: '/dashboard/messages', Icon: MessageCircle },
@@ -271,7 +260,7 @@ function navCounts(role: Role, d: any, messages: number, notifications: number):
     }
   }
   const todo = (d.checklist || []).filter((c: any) => !c.done)
-  const attention: Record<string, number> = { '/dashboard/messages': messages, '/dashboard/notifications': notifications, '/dashboard/work/in-progress': d.activeWork, '/dashboard/applications/interview': d.interviewApplications }
+  const attention: Record<string, number> = { '/dashboard/messages': messages, '/dashboard/notifications': notifications, '/dashboard/work': d.activeWork }
   for (const c of todo) attention[c.href] = (attention[c.href] || 0) + 1
   return {
     attention,
@@ -279,13 +268,9 @@ function navCounts(role: Role, d: any, messages: number, notifications: number):
       '/dashboard/messages': messages,
       '/dashboard/notifications': notifications,
       '/dashboard/applications': d.applications,
-      '/dashboard/applications/shortlisted': d.shortlistedApplications,
-      '/dashboard/applications/interview': d.interviewApplications,
-      '/dashboard/applications/accepted': d.acceptedApplications,
-      '/dashboard/applications/rejected': d.rejectedApplications,
-      '/dashboard/work/active': d.activeWork,
-      '/dashboard/work/in-progress': d.activeWork,
-      '/dashboard/work/completed': d.completedWork,
+      '/dashboard/applications/ongoing': d.activeWork,
+      '/dashboard/applications/completed': d.completedWork,
+      '/dashboard/work': d.activeWork,
     },
   }
 }
@@ -295,7 +280,7 @@ const BOTTOM: Record<Role, { name: string; href: string; Icon: LucideIcon; match
   artisan: [
     { name: 'Home', href: '/dashboard/overview', Icon: LayoutDashboard, match: ['/dashboard/overview'] },
     { name: 'Find work', href: '/dashboard/find-work', Icon: Search, match: ['/dashboard/find-work'] },
-    { name: 'My work', href: '/dashboard/work/active', Icon: BriefcaseBusiness, match: ['/dashboard/work', '/dashboard/applications', '/dashboard/my-jobs'] },
+    { name: 'My work', href: '/dashboard/work', Icon: BriefcaseBusiness, match: ['/dashboard/work', '/dashboard/applications', '/dashboard/my-jobs'] },
     { name: 'Messages', href: '/dashboard/messages', Icon: MessageCircle, match: ['/dashboard/messages'], badge: 'messages' },
   ],
   client: [
@@ -459,6 +444,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                     >
                       <g.Icon /><span>{g.label}</span>
                       {(() => {
+                        if (g.label === 'Profile' || g.label === 'Settings') return null
                         const n = g.items.reduce((sum, i) => sum + (counts.attention[i.href] || 0), 0)
                         return n > 0 ? <span className="count count-alert" aria-label={`${n} need attention`}>{n > 99 ? '99+' : n}</span> : null
                       })()}

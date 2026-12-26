@@ -1,6 +1,7 @@
 'use client'
 
 import { Briefcase, CheckCircle2, FileText, MessageCircle, Search, Star, Undo2 } from 'lucide-react'
+import { JobBrowser } from './find-work'
 import api from '@/lib/api'
 import { ago, budget, date, naira, place } from '@/lib/format'
 import { ResourcePage } from './resource-page'
@@ -9,14 +10,18 @@ import { JobCell, UserCell, startChat } from './domain'
 
 const APP_STATUS: Record<string, { title: string; description: string; status?: string }> = {
   all: { title: 'My applications', description: 'Every job you’ve applied to and where it stands.' },
-  shortlisted: { title: 'Shortlisted', description: 'Clients who are seriously considering you.', status: 'SHORTLISTED' },
-  interview: { title: 'Interviews', description: 'Clients who want to talk before hiring.', status: 'INTERVIEW' },
-  accepted: { title: 'Accepted', description: 'Applications that turned into work.', status: 'ACCEPTED' },
-  rejected: { title: 'Not selected', description: 'Jobs that went to someone else.', status: 'REJECTED' },
+  ongoing: { title: 'Ongoing applications', description: 'Applications still in progress.' },
+  completed: { title: 'Completed applications', description: 'Applications that reached a final decision.' },
 }
 
-export function WorkerApplications({ view }: { view: keyof typeof APP_STATUS }) {
-  const cfg = APP_STATUS[view]
+export function WorkerApplications({ view }: { view: string }) {
+  if (view === 'saved') return <JobBrowser mode="saved" />
+  const cfg = APP_STATUS[view] || APP_STATUS.all
+  const filterRows = view === 'ongoing'
+    ? (a: any) => ['SUBMITTED', 'SHORTLISTED', 'INTERVIEW'].includes(a.status)
+    : view === 'completed'
+    ? (a: any) => ['ACCEPTED', 'REJECTED', 'WITHDRAWN'].includes(a.status)
+    : undefined
   return (
     <ResourcePage
       title={cfg.title}
@@ -24,14 +29,7 @@ export function WorkerApplications({ view }: { view: keyof typeof APP_STATUS }) 
       endpoint="/applications/mine"
       params={{ status: cfg.status }}
       search={false}
-      filters={view === 'all' ? [
-        { label: 'All', params: {} },
-        { label: 'Submitted', params: { status: 'SUBMITTED' } },
-        { label: 'Shortlisted', params: { status: 'SHORTLISTED' } },
-        { label: 'Interview', params: { status: 'INTERVIEW' } },
-        { label: 'Accepted', params: { status: 'ACCEPTED' } },
-        { label: 'Withdrawn', params: { status: 'WITHDRAWN' } },
-      ] : undefined}
+      filterRows={filterRows}
       primaryAction={{ label: 'Find more work', href: '/dashboard/find-work', icon: Search }}
       emptyIcon={FileText}
       emptyTitle="No applications here"
@@ -64,7 +62,7 @@ export function WorkerApplications({ view }: { view: keyof typeof APP_STATUS }) 
 }
 
 const WORK: Record<string, { title: string; description: string; status?: string }> = {
-  all: { title: 'My jobs', description: 'Every job you’ve been hired for.' },
+  all: { title: 'Work progress', description: 'Every job you’ve been hired for and how it’s going.' },
   active: { title: 'Active work', description: 'Jobs you’ve been hired for that are underway.', status: 'IN_PROGRESS' },
   'in-progress': { title: 'In progress', description: 'Jobs you’re working on now. The client releases payment when they confirm it’s done.', status: 'IN_PROGRESS' },
   completed: { title: 'Completed', description: 'Finished jobs. Payment has been released to your wallet.', status: 'COMPLETED' },

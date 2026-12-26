@@ -13,6 +13,8 @@ import { ago, budget, date, labelize, naira, place } from '@/lib/format'
 import { ResourcePage, RowAction } from './resource-page'
 import { EmptyState, ErrorState, Loading, PageHeader, Panel, PersonCell, Stars, StatusPill, act, ask, toast } from './app-ui'
 import { JobCell, UserCell, WorkerCard, startChat, useCategories, useMe } from './domain'
+import { useAuthHydrated } from '@/lib/redux/store'
+import { getAccessToken } from '@/lib/auth/session'
 import { ProfileForm, VerificationCenter } from './account'
 import { Modal } from './modal'
 
@@ -259,11 +261,14 @@ export function ClientApplications({ view }: { view: keyof typeof APP_VIEWS }) {
 
 /* ---------------------------------------------------------------- find pro */
 
-export function FindPro() {
+export function FindPro({ publicMode = false }: { publicMode?: boolean } = {}) {
+  const searchParams = useSearchParams()
   const categories = useCategories()
   const states = useApi<any[]>('/locations/states')
-  const saved = useApi<any[]>('/users/me/saved-workers')
-  const [filters, setFilters] = useState({ search: '', categoryId: '', stateId: '', available: '', verified: '', sort: 'rating' })
+  const hydrated = useAuthHydrated()
+  const token = getAccessToken()
+  const saved = useApi<any[]>(hydrated && token ? '/users/me/saved-workers' : null)
+  const [filters, setFilters] = useState({ search: searchParams.get('search') || searchParams.get('q') || searchParams.get('service') || '', categoryId: '', stateId: '', available: '', verified: '', sort: 'rating' })
   const [page, setPage] = useState(1)
   const search = useDebounced(filters.search, 350)
   const { data, loading, error, reload } = useApi<any>('/users/workers', { ...filters, search, page, limit: 18 })
@@ -271,6 +276,7 @@ export function FindPro() {
   const set = (k: keyof typeof filters, v: string) => { setFilters({ ...filters, [k]: v }); setPage(1) }
 
   const toggleSave = async (id: string) => {
+    if (!hydrated || !token) { window.location.href = '/login'; return }
     const on = savedIds.has(id)
     if (await act(() => (on ? api.delete(`/users/me/saved-workers/${id}`) : api.post(`/users/me/saved-workers/${id}`)), on ? 'Removed from saved' : 'Saved')) saved.reload()
   }
@@ -298,10 +304,14 @@ export function FindPro() {
         <div className="card-grid">
           {itemsOf(data).map((w: any) => (
             <WorkerCard key={w.id} worker={w} actions={
-              <span style={{ display: 'flex', gap: 6 }}>
-                <button className="icon-toggle" aria-pressed={savedIds.has(w.id)} aria-label={savedIds.has(w.id) ? 'Unsave' : 'Save'} onClick={() => toggleSave(w.id)}>{savedIds.has(w.id) ? <BookmarkCheck /> : <Bookmark />}</button>
-                <button className="btn btn-primary btn-sm" onClick={() => startChat({ workerId: w.id, base: '/client' })}><MessageCircle /> Message</button>
-              </span>
+              hydrated && token ? (
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button className="icon-toggle" aria-pressed={savedIds.has(w.id)} aria-label={savedIds.has(w.id) ? 'Unsave' : 'Save'} onClick={() => toggleSave(w.id)}>{savedIds.has(w.id) ? <BookmarkCheck /> : <Bookmark />}</button>
+                  <button className="btn btn-primary btn-sm" onClick={() => startChat({ workerId: w.id, base: '/client' })}><MessageCircle /> Message</button>
+                </span>
+              ) : (
+                <Link href="/login" className="btn btn-outline btn-sm">Sign in to hire</Link>
+              )
             } />
           ))}
         </div>

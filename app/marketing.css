@@ -16,8 +16,7 @@
 .mk-kicker i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal-500); box-shadow: 0 0 0 4px rgba(38,166,154,.2); }
 .mk-dark .mk-kicker { background: rgba(255,255,255,.1); color: var(--teal-200); }
 .mk-h1 { font-size: clamp(2.75rem, 6.4vw, 5rem); line-height: .98; letter-spacing: -.045em; font-weight: 700; margin: 22px 0 22px; }
-.mk-h1 em { font-style: normal; color: var(--teal-700); position: relative; white-space: nowrap; }
-.mk-h1 em svg { position: absolute; left: -2%; bottom: -.12em; width: 104%; height: .32em; color: var(--teal-200); z-index: -1; }
+.mk-h1 em { font-style: normal; color: var(--teal-700); }
 .mk-h2 { font-size: clamp(2rem, 4vw, 3.125rem); line-height: 1.04; letter-spacing: -.04em; margin: 16px 0 16px; }
 .mk-h2 span { color: var(--teal-700); }
 .mk-dark .mk-h2 span { color: var(--teal-300); }
@@ -40,9 +39,13 @@
 .btn-glass:hover { background: rgba(255,255,255,.18); }
 
 /* ---------- Header ---------- */
-.mk-header { position: sticky; top: 0; z-index: 60; transition: background .25s, box-shadow .25s, border-color .25s; border-bottom: 1px solid transparent; }
-.mk-header.scrolled { background: rgba(255,255,255,.86); backdrop-filter: saturate(1.6) blur(14px); border-color: var(--line); box-shadow: 0 6px 24px rgba(23,20,31,.04); }
-.mk-header-inner { height: 76px; display: flex; align-items: center; gap: 28px; }
+/* The glass background lives on ::before. A backdrop-filter on the header itself would become the
+   containing block for the fixed mobile drawer and clip it to the header height. */
+.mk-header { position: sticky; top: 0; z-index: 60; border-bottom: 1px solid transparent; transition: border-color .25s; }
+.mk-header::before { content: ''; position: absolute; inset: 0; background: transparent; transition: background .25s, box-shadow .25s; pointer-events: none; }
+.mk-header.scrolled { border-color: var(--line); }
+.mk-header.scrolled::before { background: rgba(255,255,255,.86); backdrop-filter: saturate(1.6) blur(14px); box-shadow: 0 6px 24px rgba(23,20,31,.04); }
+.mk-header-inner { position: relative; z-index: 1001; height: 76px; display: flex; align-items: center; gap: 28px; }
 .mk-nav { display: flex; align-items: center; gap: 4px; margin-left: 12px; }
 .mk-nav a { position: relative; padding: 8px 14px; border-radius: 10px; font-size: .9375rem; font-weight: 550; color: var(--ink-600); transition: color .15s, background .15s; }
 .mk-nav a:hover { color: var(--ink); background: rgba(0,128,128,.06); }
@@ -53,16 +56,26 @@
 .mk-signin:hover { color: var(--teal-800); }
 .mk-burger { display: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; place-items: center; color: var(--ink); }
 .mk-burger svg { width: 24px; height: 24px; }
-.mk-mobile { position: fixed; inset: 76px 0 0; z-index: 59; background: #fff; padding: 20px var(--mk-pad) 32px; display: flex; flex-direction: column; gap: 4px; animation: slide-down .2s var(--ease); }
+.mk-mobile { position: fixed; top: 0; right: 0; bottom: 0; width: 50vw; min-width: 280px; max-width: 420px; z-index: 1000; background: #ffffff; padding: 88px 24px 24px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; box-shadow: -8px 0 24px rgba(0,0,0,.15); }
+.mk-mobile a { color: var(--ink); }
+.mk-mobile-backdrop { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.35); }
 .mk-mobile a:not(.btn) { padding: 14px 4px; font-size: 1.125rem; font-weight: 600; border-bottom: 1px solid var(--line); }
 .mk-mobile .btn { margin-top: 12px; }
 
 /* ---------- Hero ---------- */
-.mk-hero { position: relative; padding: clamp(36px, 6vw, 72px) 0 clamp(56px, 8vw, 96px); overflow: hidden; }
-.mk-hero::before { content: ''; position: absolute; inset: -20% -10% auto auto; width: 70vw; height: 70vw; max-width: 900px; max-height: 900px; border-radius: 50%; background: radial-gradient(closest-side, rgba(178,223,219,.55), rgba(178,223,219,0)); pointer-events: none; }
-.mk-hero::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(0,128,128,.09) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(180deg, #000 0%, transparent 70%); pointer-events: none; }
-.mk-hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
-.mk-hero .mk-lead { max-width: 50ch; }
+.mk-hero { position: relative; padding: clamp(44px, 6vw, 80px) 0 clamp(40px, 5vw, 64px); text-align: center; overflow: hidden; }
+.mk-hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 60%; background: radial-gradient(70% 100% at 50% 0%, rgba(178,223,219,.42), transparent 75%); pointer-events: none; }
+.mk-hero-inner { position: relative; display: flex; flex-direction: column; align-items: center; }
+.mk-hero .mk-h1 { max-width: 15ch; margin: 20px auto; }
+.mk-hero .mk-lead { max-width: 52ch; margin: 0 auto; }
+.mk-hero .mk-search { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
+.mk-hero .mk-popular { justify-content: center; }
+.mk-hero-media { position: relative; width: 100%; max-width: 1080px; margin: clamp(36px, 5vw, 56px) auto 0; border-radius: 28px; overflow: hidden; aspect-ratio: 21/8; box-shadow: var(--shadow-lg); }
+.mk-hero-media img { width: 100%; height: 100%; object-fit: cover; }
+.mk-hero-tag { position: absolute; left: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 12px; border-radius: 14px; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); color: var(--ink); text-align: left; box-shadow: var(--shadow-md); }
+.mk-hero-tag svg { width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--teal-100); color: var(--teal-800); flex: none; }
+.mk-hero-tag b { display: block; font-size: .875rem; line-height: 1.3; }
+.mk-hero-tag small { display: block; font-size: .75rem; color: var(--ink-500); }
 
 .mk-search { margin-top: 32px; display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 18px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-lg); max-width: 580px; }
 .mk-search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 50px; border-radius: 12px; }
@@ -75,31 +88,12 @@
 .mk-popular a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 550; color: var(--ink-600); transition: all .15s; }
 .mk-popular a:hover { border-color: var(--teal-300); color: var(--teal-800); background: var(--teal-50); }
 
-.mk-proof { display: flex; align-items: center; gap: 14px; margin-top: 32px; }
-.mk-avatars { display: flex; }
-.mk-avatars img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; margin-left: -10px; box-shadow: var(--shadow-sm); }
-.mk-avatars img:first-child { margin-left: 0; }
-.mk-proof b { display: flex; align-items: center; gap: 4px; font-size: .9375rem; }
-.mk-proof b svg { width: 15px; height: 15px; color: #f5a524; fill: #f5a524; }
-.mk-proof small { display: block; font-size: .8125rem; color: var(--ink-500); }
-
-.mk-collage { position: relative; height: clamp(440px, 46vw, 600px); }
-.mk-collage-main { position: absolute; inset: 0 0 0 12%; border-radius: 32px; overflow: hidden; box-shadow: var(--shadow-lg); }
-.mk-collage-main img { width: 100%; height: 100%; object-fit: cover; }
-.mk-collage-main::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(4,43,43,.55)); }
-.mk-collage-side { position: absolute; left: 0; bottom: 9%; width: 38%; aspect-ratio: 4/5; border-radius: 24px; overflow: hidden; border: 6px solid #fff; box-shadow: var(--shadow-lg); }
-.mk-collage-side img { width: 100%; height: 100%; object-fit: cover; }
 .mk-float { position: absolute; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; border-radius: 16px; background: rgba(255,255,255,.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.9); box-shadow: var(--shadow-lg); }
 .mk-float b { display: block; font-size: .875rem; line-height: 1.3; }
 .mk-float small { display: block; font-size: .75rem; color: var(--ink-500); }
 .mk-float-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--teal-100); color: var(--teal-800); }
 .mk-float-icon svg { width: 20px; height: 20px; }
 .mk-float-icon.solid { background: var(--teal-700); color: #fff; }
-.mk-float.f1 { top: 7%; left: 2%; }
-.mk-float.f2 { top: 40%; right: -3%; }
-.mk-float.f3 { bottom: 5%; right: 8%; }
-.mk-float .stars { display: flex; gap: 1px; color: #f5a524; }
-.mk-float .stars svg { width: 13px; height: 13px; fill: currentColor; }
 
 /* ---------- Stats strip ---------- */
 .mk-stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: var(--shadow-sm); overflow: hidden; }
@@ -336,9 +330,9 @@
   .mk-nav, .mk-header-cta .mk-signin, .mk-header-cta .btn { display: none; }
   .mk-burger { display: grid; margin-left: auto; }
   .mk-header-cta { margin-left: 0; }
-  .mk-hero-grid, .mk-steps-grid, .mk-split, .mk-faq-grid, .mk-cta { grid-template-columns: 1fr; }
+  .mk-steps-grid, .mk-split, .mk-faq-grid, .mk-cta { grid-template-columns: 1fr; }
   .mk-split.reverse > :first-child { order: 0; }
-  .mk-collage { height: 460px; max-width: 560px; }
+  .mk-hero-media { aspect-ratio: 16/9; }
   .mk-stats { grid-template-columns: 1fr 1fr; }
   .mk-stat:nth-child(3) { border-left: 0; }
   .mk-stat:nth-child(n+3) { border-top: 1px solid var(--line); }
@@ -354,11 +348,8 @@
   .mk-mobile { inset: 68px 0 0; }
   .mk-search { flex-direction: column; align-items: stretch; padding: 8px; }
   .mk-search label + label { border-left: 0; border-top: 1px solid var(--line); }
-  .mk-collage { height: 380px; }
-  .mk-collage-main { left: 0; }
-  .mk-collage-side { display: none; }
-  .mk-float.f2 { right: 8px; }
-  .mk-float.f1 { left: 8px; }
+  .mk-hero-media { aspect-ratio: 4/3; border-radius: 20px; }
+  .mk-hero-tag { left: 12px; bottom: 12px; }
   .mk-features, .mk-quotes { grid-template-columns: 1fr; }
   .mk-footer-grid { grid-template-columns: 1fr 1fr; }
   .mk-cta { border-radius: 24px; }

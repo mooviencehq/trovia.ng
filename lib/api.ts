@@ -7,7 +7,15 @@ import {
   persistSession,
 } from './auth/session'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api'
+function normalizeApiBaseUrl(raw?: string): string {
+  const fallback = 'http://localhost:4000/api'
+  const value = (raw || fallback).trim().replace(/\/+$/, '')
+  if (/^https?:\/\//i.test(value)) return value
+  const isLocal = /^localhost(?::|\/|$)|^127\.0\.0\.1(?::|\/|$)/i.test(value)
+  return `${isLocal ? 'http' : 'https'}://${value}`
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)
 
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

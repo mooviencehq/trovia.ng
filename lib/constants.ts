@@ -1,10 +1,6 @@
 export * from './api';
 export * from './types';
 
-// API base URL - override if needed
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL;
-
 // Default pagination settings
 export const DEFAULT_PAGINATION = {
   page: 1,
