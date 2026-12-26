@@ -2,7 +2,6 @@
   "name": "my-project",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -20,6 +19,7 @@
     "next": "16.4.6",
     "react": "^19",
     "react-dom": "^19",
+    "react-is": "^19.3.1",
     "react-redux": "^9.3.1",
     "recharts": "^3.11.3",
     "redux-persist": "^6.0.0",
