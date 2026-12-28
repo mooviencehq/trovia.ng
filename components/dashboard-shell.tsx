@@ -73,6 +73,7 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Skills management', href: '/admin/categories/skills', Icon: Wrench },
         { name: 'Featured categories', href: '/admin/categories/featured', Icon: Star },
         { name: 'CV templates (CMS)', href: '/admin/cv/templates', Icon: FileText },
+        { name: 'Invoice templates (CMS)', href: '/admin/invoices/templates', Icon: FileText },
       ]},
       { label: 'Applications & matching', Icon: Sparkles, items: [
         { name: 'Job applications', href: '/admin/applications', Icon: FileText },
@@ -142,6 +143,7 @@ const NAV: Record<Role, NavSection[]> = {
       { label: 'Job management', Icon: ClipboardList, items: [
         { name: 'Find a pro', href: '/client/find-pro', Icon: Search },
         { name: 'Post a job', href: '/client/post-job', Icon: Plus },
+        { name: 'Invoices', href: '/client/invoices', Icon: FileText },
         { name: 'My jobs', href: '/client/my-jobs', Icon: ClipboardList },
         { name: 'Active jobs', href: '/client/jobs/active', Icon: Activity },
         { name: 'Draft jobs', href: '/client/jobs/drafts', Icon: FileText },
@@ -173,6 +175,7 @@ const NAV: Record<Role, NavSection[]> = {
     { label: 'Account', groups: [
       { label: 'Trust & profile', Icon: ShieldCheck, items: [
         { name: 'Employer profile', href: '/client/company-profile', Icon: Building2 },
+        { name: 'Business page', href: '/client/business-page', Icon: Globe },
         { name: 'Verification', href: '/client/verification', Icon: ShieldCheck },
         { name: 'Reviews & ratings', href: '/client/reviews', Icon: Star },
         { name: 'Hiring history', href: '/client/hiring-history', Icon: ClipboardList },
@@ -201,6 +204,7 @@ const NAV: Record<Role, NavSection[]> = {
       { label: 'Work & earnings', Icon: Wallet, items: [
         { name: 'Work progress', href: '/dashboard/work', Icon: Activity },
         { name: 'Earnings', href: '/dashboard/earnings', Icon: Wallet },
+        { name: 'Invoices', href: '/dashboard/invoices', Icon: FileText },
       ]},
       { label: 'Communication', Icon: MessageCircle, items: [
         { name: 'Messages', href: '/dashboard/messages', Icon: MessageCircle },
@@ -210,6 +214,7 @@ const NAV: Record<Role, NavSection[]> = {
     { label: 'Account', groups: [
       { label: 'Profile', Icon: UserRound, items: [
         { name: 'Profile', href: '/dashboard/profile', Icon: UserRound },
+        { name: 'Business page', href: '/dashboard/business-page', Icon: Globe },
         { name: 'Skills', href: '/dashboard/profile/skills', Icon: Wrench },
         { name: 'Portfolio', href: '/dashboard/profile/portfolio', Icon: BriefcaseBusiness },
         { name: 'Experience', href: '/dashboard/profile/experience', Icon: GraduationCap },
