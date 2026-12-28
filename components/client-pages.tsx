@@ -29,6 +29,8 @@ function EscrowLine({ jobId }: { jobId: string }) {
 
 export async function fundEscrow(job: any, next = '/client/my-jobs') {
   const wallet: any = await api.get('/payments/wallet').catch(() => null)
+  const plans: any = await api.get('/payments/plans').catch(() => ({}))
+  const cardEnabled = plans?.cardPaymentsEnabled !== false
   const suggested = job.hired?.[0]?.proposedAmount || job.maxBudget || job.minBudget || ''
   return ask({
     title: 'Fund escrow',
@@ -37,8 +39,10 @@ export async function fundEscrow(job: any, next = '/client/my-jobs') {
     confirmLabel: 'Fund escrow',
     fields: [
       { name: 'amount', label: 'Amount (₦)', type: 'number', required: true, min: 1, defaultValue: suggested },
-      { name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: (wallet?.availableBalance || 0) >= Number(suggested || 0) && suggested ? 'wallet' : 'card', options: [
+      { name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: (wallet?.availableBalance || 0) >= Number(suggested || 0) && suggested ? 'wallet' : (cardEnabled ? 'card' : 'wallet'), options: cardEnabled ? [
         { value: 'card', label: 'Card, transfer or USSD (Paystack)' },
+        { value: 'wallet', label: `Wallet (${naira(wallet?.availableBalance || 0)} available)` },
+      ] : [
         { value: 'wallet', label: `Wallet (${naira(wallet?.availableBalance || 0)} available)` },
       ] },
     ],
@@ -54,6 +58,7 @@ export async function fundEscrow(job: any, next = '/client/my-jobs') {
 
 export async function promoteJob(job: any) {
   const plans: any = await api.get('/payments/plans').catch(() => ({}))
+  const cardEnabled = plans?.cardPaymentsEnabled !== false
   const prices = plans.promotionPrices || {}
   return ask({
     title: `Promote “${job.title}”`,
@@ -62,7 +67,7 @@ export async function promoteJob(job: any) {
     confirmLabel: 'Pay & promote',
     fields: [
       { name: 'visibility', label: 'Promotion', type: 'select', required: true, defaultValue: 'FEATURED', options: ['FEATURED', 'URGENT', 'SPONSORED'].map((v) => ({ value: v, label: `${labelize(v)} — ${naira(prices[v])}` })) },
-      { name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: 'card', options: [{ value: 'card', label: 'Card, transfer or USSD' }, { value: 'wallet', label: 'Wallet balance' }] },
+      { name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: cardEnabled ? 'card' : 'wallet', options: cardEnabled ? [{ value: 'card', label: 'Card, transfer or USSD' }, { value: 'wallet', label: 'Wallet balance' }] : [{ value: 'wallet', label: 'Wallet balance' }] },
     ],
     onSubmit: async (v) => {
       const res: any = await api.post(`/payments/jobs/${job.id}/feature`, { visibility: v.visibility, source: v.source, callbackUrl: cb('/client/jobs/featured') })

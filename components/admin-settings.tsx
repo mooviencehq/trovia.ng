@@ -8,7 +8,7 @@ import { labelize, naira } from '@/lib/format'
 import { ErrorState, Loading, PageHeader, Panel, StatusPill, act, ask } from './app-ui'
 
 /** What each platform setting means, how to edit it, and how to show its value. */
-export const SETTING_META: Record<string, { label: string; hint: string; kind: 'money' | 'number' | 'percent' | 'km' | 'days' | 'hours' | 'bool' | 'words' | 'moneyMap' | 'numberMap' | 'boolMap' }> = {
+export const SETTING_META: Record<string, { label: string; hint: string; kind: 'money' | 'number' | 'percent' | 'km' | 'days' | 'hours' | 'bool' | 'words' | 'moneyMap' | 'numberMap' | 'boolMap' | 'textMap' }> = {
   'plans.prices': { label: 'Monthly plan prices', hint: 'What workers and clients pay per month for each paid plan.', kind: 'moneyMap' },
   'plans.freeApplicationLimit': { label: 'Free plan applications per month', hint: 'Workers on the free plan can send this many applications each calendar month.', kind: 'number' },
   'fees.commissionRate': { label: 'Platform fee', hint: 'Kept from each escrow release on the free plan.', kind: 'percent' },
@@ -17,6 +17,7 @@ export const SETTING_META: Record<string, { label: string; hint: string; kind: '
   'fees.promotionDays': { label: 'Promotion length', hint: 'How long a paid promotion lasts.', kind: 'days' },
   'payments.minimumDeposit': { label: 'Minimum wallet top-up', hint: 'Smallest card payment into a wallet.', kind: 'money' },
   'payments.minimumWithdrawal': { label: 'Minimum withdrawal', hint: 'Smallest bank payout.', kind: 'money' },
+  'payments.receivingAccount': { label: 'Receiving account (manual top-ups)', hint: 'Bank account users transfer money to for wallet top-ups. Admin credits wallets after verifying the transfer.', kind: 'textMap' },
   'locations.verificationRadiusKm': { label: 'Location verification radius', hint: 'A GPS fix must be this close to the chosen community to verify a location.', kind: 'km' },
   'locations.defaultJobRadiusKm': { label: 'Default job radius', hint: 'Used when a client doesn’t set a radius on a job.', kind: 'km' },
   'matching.weights': { label: 'Matching weights', hint: 'Points added for each signal when ranking workers for jobs and jobs for workers. Rating is multiplied by the star average.', kind: 'numberMap' },
@@ -43,6 +44,7 @@ export function formatSetting(key: string, value: any) {
     case 'moneyMap': return Object.entries(value || {}).map(([k, v]) => `${labelize(k)} ${naira(v)}`).join(' · ')
     case 'numberMap': return Object.entries(value || {}).map(([k, v]) => `${labelize(k)} ${v}`).join(' · ')
     case 'boolMap': return Object.entries(value || {}).filter(([, v]) => v).map(([k]) => labelize(k)).join(', ') || 'None'
+    case 'textMap': return Object.entries(value || {}).map(([k, v]) => `${labelize(k)}: ${v || '—'}`).join(' · ')
     default: return String(value)
   }
 }
@@ -61,6 +63,7 @@ function SettingEditor({ k, entry, onSaved }: { k: string; entry: { value: any; 
       case 'bool': return !!draft
       case 'moneyMap': case 'numberMap': return Object.fromEntries(Object.entries(draft).map(([a, b]) => [a, Number(b)]))
       case 'boolMap': return draft
+      case 'textMap': return Object.fromEntries(Object.entries(draft || {}).map(([a, b]) => [a, String(b ?? '')]))
       default: return Number(draft)
     }
   }
@@ -94,6 +97,15 @@ function SettingEditor({ k, entry, onSaved }: { k: string; entry: { value: any; 
               <label key={a} style={{ display: 'contents' }}>
                 <small className="muted" style={{ textAlign: 'right' }}>{labelize(a)}</small>
                 <input className="input" type="number" min={0} value={b as any} onChange={(e) => setDraft({ ...draft, [a]: e.target.value })} />
+              </label>
+            ))}
+          </span>
+        ) : meta.kind === 'textMap' ? (
+          <span style={{ display: 'grid', gap: 6, gridTemplateColumns: 'auto 180px', alignItems: 'center' }}>
+            {Object.keys(draft || {}).map((a) => (
+              <label key={a} style={{ display: 'contents' }}>
+                <small className="muted" style={{ textAlign: 'right' }}>{labelize(a)}</small>
+                <input className="input" type="text" value={draft?.[a] ?? ''} onChange={(e) => setDraft({ ...draft, [a]: e.target.value })} />
               </label>
             ))}
           </span>

@@ -18,19 +18,32 @@ function callback(next: string) {
   return `${window.location.origin}/payments/callback?next=${encodeURIComponent(next)}`
 }
 
-/** Card top-up through Paystack. Leaves the app and comes back to /payments/callback. */
+/** Manual top-up: shows the bank account to transfer to. Admin credits the wallet after verifying. */
 export async function topUp(next: string, minimum = 100) {
+  let account: any = null
+  try { account = await api.get('/payments/receiving-account') } catch { account = null }
   await ask({
     title: 'Add money to your wallet',
-    body: <p>Pay securely by card, bank transfer or USSD with Paystack. Your wallet is credited as soon as the payment clears.</p>,
+    body: (
+      <div className="stack" style={{ gap: 8 }}>
+        <p>Transfer the amount to the account below. Your wallet is credited within 24 hours once we confirm the transfer.</p>
+        {account?.accountNumber ? (
+          <DetailList rows={[
+            ['Bank', account.bankName || '—'],
+            ['Account number', account.accountNumber],
+            ['Account name', account.accountName || '—'],
+          ]} />
+        ) : (
+          <p className="muted">The receiving account is not set yet. Contact support.</p>
+        )}
+        <p className="muted" style={{ fontSize: 12 }}>Use your account email as the transfer reference so we can match the payment.</p>
+      </div>
+    ),
     icon: CreditCard,
-    confirmLabel: 'Continue to payment',
+    confirmLabel: "I've transferred",
     fields: [{ name: 'amount', label: 'Amount (₦)', type: 'number', required: true, min: minimum, placeholder: `At least ${naira(minimum)}` }],
-    onSubmit: async (v) => {
-      if (!v.amount || v.amount < minimum) throw new Error(`The minimum top-up is ${naira(minimum)}`)
-      const res: any = await api.post('/payments/initialize', { amount: Math.round(v.amount), callbackUrl: callback(next) })
-      window.location.href = res.authorizationUrl
-      await new Promise(() => {}) // keep the dialog busy while the browser leaves
+    onSubmit: async () => {
+      toast.success('Thanks — your wallet is credited once the transfer clears.')
     },
   })
 }
@@ -211,7 +224,15 @@ export function WithdrawPanel() {
     }
   }
 
+  const cardEnabled = plans.data?.cardPaymentsEnabled !== false
   if (summary.loading && !summary.data) return <Loading />
+  if (!cardEnabled) {
+    return (
+      <Panel title="Withdraw" description={`Available: ${naira(wallet?.availableBalance ?? 0)}`}>
+        <p className="muted" style={{ margin: 0 }}>Bank payouts are not available yet. Your balance stays safe in your wallet until payouts are enabled.</p>
+      </Panel>
+    )
+  }
   const bankName = (banks.data || []).find((b: any) => String(b.code) === String(wallet?.bankCode))?.name
   return (
     <div className="grid-2-even">
@@ -267,6 +288,7 @@ export function PlansPanel({ role }: { role: Role }) {
   if (plans.loading && !plans.data) return <Loading />
   if (plans.error) return <ErrorState message={plans.error} onRetry={plans.reload} />
   const current = plans.data?.current
+  const cardEnabled = plans.data?.cardPaymentsEnabled !== false
   const choose = async (plan: string, price: number) => {
     const balance = (wallet.data?.wallet || wallet.data)?.availableBalance ?? 0
     const out = await ask({
@@ -274,8 +296,10 @@ export function PlansPanel({ role }: { role: Role }) {
       body: <p>{naira(price)} for 30 days. {current?.plan === plan ? 'Renewing adds 30 days to your current plan.' : ''}</p>,
       icon: CreditCard,
       confirmLabel: 'Pay now',
-      fields: [{ name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: balance >= price ? 'wallet' : 'card', options: [
+      fields: [{ name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: balance >= price ? 'wallet' : (cardEnabled ? 'card' : 'wallet'), options: cardEnabled ? [
         { value: 'card', label: 'Card, transfer or USSD (Paystack)' },
+        { value: 'wallet', label: `Wallet balance (${naira(balance)})` },
+      ] : [
         { value: 'wallet', label: `Wallet balance (${naira(balance)})` },
       ] }],
       onSubmit: async (v) => {

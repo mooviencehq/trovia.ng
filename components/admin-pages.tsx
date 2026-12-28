@@ -192,6 +192,14 @@ const userActions: RowAction<any>[] = [
     run: (u, v) => api.patch(`/admin/users/${u.id}/trust-score`, { trustScore: Math.round(v.trustScore) }),
   },
   {
+    label: 'Credit wallet', icon: Wallet, variant: 'outline', success: 'Wallet credited',
+    confirm: (u) => ({ title: `Credit ${u.fullName}'s wallet`, fields: [
+      { name: 'amount', label: 'Amount (₦)', type: 'number', required: true, min: 1 },
+      { name: 'note', label: 'Reference / note', type: 'text', placeholder: 'Transfer reference or reason' },
+    ], confirmLabel: 'Credit' }),
+    run: (u, v) => api.post(`/admin/users/${u.id}/wallet/credit`, { amount: Math.round(v.amount), note: v.note || undefined }),
+  },
+  {
     label: 'Suspend', icon: Ban, variant: 'danger', success: 'Account suspended',
     hidden: (u) => u.status === 'SUSPENDED' || u.accountType === 'ADMIN',
     confirm: (u) => ({ title: `Suspend ${u.fullName}?`, danger: true, body: 'They will be signed out and cannot sign in until reactivated. They get a notification with your reason.', confirmLabel: 'Suspend', fields: [{ name: 'reason', label: 'Reason', type: 'textarea', required: true }] }),
