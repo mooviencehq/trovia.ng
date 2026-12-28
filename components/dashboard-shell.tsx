@@ -71,6 +71,7 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Subcategories', href: '/admin/categories/subcategories', Icon: Layers },
         { name: 'Skills management', href: '/admin/categories/skills', Icon: Wrench },
         { name: 'Featured categories', href: '/admin/categories/featured', Icon: Star },
+        { name: 'CV templates (CMS)', href: '/admin/cv/templates', Icon: FileText },
       ]},
       { label: 'Applications & matching', Icon: Sparkles, items: [
         { name: 'Job applications', href: '/admin/applications', Icon: FileText },
@@ -210,6 +211,7 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Skills', href: '/dashboard/profile/skills', Icon: Wrench },
         { name: 'Portfolio', href: '/dashboard/profile/portfolio', Icon: BriefcaseBusiness },
         { name: 'Experience', href: '/dashboard/profile/experience', Icon: GraduationCap },
+        { name: 'CV builder', href: '/dashboard/cv', Icon: FileText },
         { name: 'Availability', href: '/dashboard/profile/availability', Icon: CalendarDays },
         { name: 'Verification', href: '/dashboard/profile/verification', Icon: ShieldCheck },
         { name: 'Reviews', href: '/dashboard/profile/reviews', Icon: Star },

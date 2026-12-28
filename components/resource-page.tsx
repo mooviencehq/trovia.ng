@@ -1,10 +1,9 @@
 'use client'
 
-import { ReactNode, useMemo, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, type LucideIcon } from 'lucide-react'
-import { Modal } from './modal'
-import { AskOptions, DetailList, EmptyState, ErrorState, Loading, Metric, MetricGrid, PageHeader, ask, toast } from './app-ui'
+import { AskOptions, EmptyState, ErrorState, Loading, Metric, MetricGrid, PageHeader, ask, toast } from './app-ui'
 import { itemsOf, useApi, useDebounced } from '@/lib/hooks'
 import { errorMessage } from '@/lib/api'
 
@@ -45,7 +44,6 @@ export function ResourcePage<T extends { id?: string } = any>({
   searchParam = 'search',
   columns,
   actions = [],
-  detail,
   rowHref,
   primaryAction,
   metrics,
@@ -88,9 +86,21 @@ export function ResourcePage<T extends { id?: string } = any>({
   const [filter, setFilter] = useState(0)
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState<T | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [menuKey, setMenuKey] = useState<string | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
   const query = useDebounced(q, 350)
+
+  useEffect(() => {
+    if (menuKey === null) return
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuKey(null)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuKey(null) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [menuKey])
 
   const requestParams = useMemo(
     () => ({
@@ -125,18 +135,15 @@ export function ResourcePage<T extends { id?: string } = any>({
       const out = await ask({ ...conf, onSubmit: (v) => a.run!(row, v) })
       if (!out) return
       toast.success(a.success || `${a.label} done`)
-      setSelected(null)
       return reload()
     }
     setBusy(a.label)
     try {
       await a.run(row, values)
       if (a.quiet) {
-        setSelected(null)
         return reload()
       }
       toast.success(a.success || `${a.label} done`)
-      setSelected(null)
       reload()
     } catch (err) {
       toast.error(errorMessage(err))
@@ -147,7 +154,6 @@ export function ResourcePage<T extends { id?: string } = any>({
 
   const open = (row: T) => {
     if (rowHref) return router.push(rowHref(row))
-    if (detail || actions.length) setSelected(row)
   }
 
   const primaryCol = columns.find((c) => c.primary) || columns[0]
@@ -202,38 +208,56 @@ export function ResourcePage<T extends { id?: string } = any>({
                 <thead>
                   <tr>
                     {columns.map((c) => <th key={c.label} style={c.align ? { textAlign: c.align } : undefined}>{c.label}</th>)}
-                    {(actions.length > 0 || detail) && <th aria-label="Actions" />}
+                    {actions.length > 0 && <th aria-label="Actions" />}
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row, i) => (
-                    <tr key={(row as any).id ?? i} className={rowHref || detail ? 'row-clickable' : ''} onClick={() => open(row)}>
+                  {rows.map((row, i) => {
+                    const rowKey = String((row as any).id ?? i)
+                    const isOpen = menuKey === rowKey
+                    return (
+                    <tr key={rowKey} className={rowHref ? 'row-clickable' : ''} onClick={() => open(row)}>
                       {columns.map((c) => <td key={c.label} style={c.align ? { textAlign: c.align } : undefined}>{c.render(row)}</td>)}
-                      {(actions.length > 0 || detail) && (
+                      {actions.length > 0 && (
                         <td onClick={(e) => e.stopPropagation()}>
-                          <button className="row-action" aria-label="Open" onClick={() => setSelected(row)}><MoreHorizontal /></button>
+                          <div ref={isOpen ? menuRef : null} style={{ position: 'relative', display: 'inline-block' }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              aria-label="Actions"
+                              aria-haspopup="menu"
+                              aria-expanded={isOpen}
+                              disabled={!!busy}
+                              onClick={() => setMenuKey(isOpen ? null : rowKey)}
+                            >
+                              <MoreHorizontal />
+                            </button>
+                            {isOpen && (
+                              <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', zIndex: 20, minWidth: 160, padding: 4, background: 'var(--panel, #fff)', border: '1px solid var(--border, #e5e7eb)', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                                {visibleActions(row).map((a) => (
+                                  <button
+                                    key={a.label}
+                                    role="menuitem"
+                                    type="button"
+                                    disabled={!!busy}
+                                    onClick={() => { setMenuKey(null); runAction(a, row) }}
+                                    style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 10px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', borderRadius: 6, color: a.variant === 'danger' ? 'var(--danger, #dc2626)' : 'inherit' }}
+                                  >
+                                    {a.icon && <a.icon />} {busy === a.label ? 'Working…' : a.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
 
-            <ul className="card-list mobile-cards">
-              {rows.map((row, i) => (
-                <li key={(row as any).id ?? i}>
-                  <button className="list-card" onClick={() => (rowHref || detail || actions.length ? open(row) : undefined)}>
-                    <div className="list-card-title">{primaryCol.render(row)}</div>
-                    <dl>
-                      {columns.filter((c) => c !== primaryCol && !c.desktopOnly).map((c) => (
-                        <div key={c.label}><dt>{c.label}</dt><dd>{c.render(row)}</dd></div>
-                      ))}
-                    </dl>
-                  </button>
-                </li>
-              ))}
-            </ul>
           </>
         )}
 
@@ -248,28 +272,6 @@ export function ResourcePage<T extends { id?: string } = any>({
         )}
       </article>
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={`${title} — details`} width={560}>
-        {selected && (
-          <>
-            <div className="detail-head">{primaryCol.render(selected)}</div>
-            <DetailList rows={detail ? detail(selected) : columns.filter((c) => c !== primaryCol).map((c) => [c.label, c.render(selected)])} />
-            {visibleActions(selected).length > 0 && (
-              <div className="modal-actions">
-                {visibleActions(selected).map((a) => (
-                  <button
-                    key={a.label}
-                    className={`btn btn-sm ${a.variant === 'danger' ? 'btn-danger' : a.variant === 'outline' ? 'btn-outline' : 'btn-primary'}`}
-                    disabled={!!busy}
-                    onClick={() => runAction(a, selected)}
-                  >
-                    {a.icon && <a.icon />} {busy === a.label ? 'Working…' : a.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </Modal>
     </div>
   )
 }

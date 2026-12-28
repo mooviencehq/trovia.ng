@@ -60,7 +60,7 @@ export default function WorkerOverview() {
           <Link className="btn btn-ghost btn-sm" href="/dashboard/find-work/recommended">See all <ArrowRight /></Link>
         </div>
         {(recs.data || []).length === 0 ? (
-          <article className="panel"><EmptyState icon={Sparkles} title={recs.loading ? 'Finding matches…' : 'No matches yet'} body="Add skills and set your location to get recommendations." action={!recs.loading && <Link className="btn btn-primary btn-sm" href="/dashboard/profile/skills">Add skills</Link>} /></article>
+          <article className="panel"><EmptyState icon={Sparkles} title={recs.loading ? 'Finding matches…' : 'No matches yet'} body={s?.checklist?.some((c: any) => c.key === 'skills' && !c.done) ? 'Add skills and set your location to get recommendations.' : 'We couldn\'t find open jobs that match your skills and area right now. Check back soon.'} action={!recs.loading && (s?.checklist?.some((c: any) => c.key === 'skills' && !c.done) ? <Link className="btn btn-primary btn-sm" href="/dashboard/profile/skills">Add skills</Link> : <Link className="btn btn-primary btn-sm" href="/dashboard/find-work">Browse all jobs</Link>)} /></article>
         ) : (
           <div className="card-grid">{recs.data!.map((r) => <JobCard key={r.job.id} job={r.job} score={r.score} reasons={r.reasons} onApplied={() => { recs.reload(); apps.reload(); stats.reload() }} />)}</div>
         )}

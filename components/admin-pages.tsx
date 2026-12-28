@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BadgeCheck, BriefcaseBusiness, CalendarDays, Check, CheckCircle2, ClipboardList,
-  Clock, Eye, Flag, Gauge, Globe, Landmark, Megaphone, MessageCircle, Pause, Play, Plus, RefreshCw, Scale, Send, ShieldCheck,
+  Clock, Edit2, Eye, Flag, Gauge, Globe, Landmark, Megaphone, MessageCircle, Pause, Play, Plus, RefreshCw, Scale, Send, ShieldCheck,
   Star, Trash2, TrendingUp, UserCog, Users, Wallet, X,
 } from 'lucide-react'
 import api from '@/lib/api'
@@ -170,6 +170,22 @@ const userColumns: Column<any>[] = [
 
 const userActions: RowAction<any>[] = [
   { label: 'Full account', icon: Eye, variant: 'outline', quiet: true, run: (u) => showAccount(u) },
+  {
+    label: 'Edit', icon: Edit2, variant: 'outline', success: 'User updated',
+    confirm: (u) => ({ title: `Edit ${u.fullName}`, fields: [
+      { name: 'fullName', label: 'Full name', required: true, defaultValue: u.fullName },
+      { name: 'email', label: 'Email', type: 'email', defaultValue: u.email },
+      { name: 'phone', label: 'Phone', defaultValue: u.phone },
+      { name: 'accountType', label: 'Account type', type: 'select', required: true, options: opts(['WORKER', 'CLIENT', 'BOTH', 'ADMIN']), defaultValue: u.accountType },
+      { name: 'status', label: 'Status', type: 'select', required: true, options: opts(['ACTIVE', 'SUSPENDED', 'DEACTIVATED']), defaultValue: u.status },
+      { name: 'trustScore', label: 'Trust score (0–100)', type: 'number', min: 0, max: 100, defaultValue: u.trustScore ?? 50 },
+    ], confirmLabel: 'Save' }),
+    run: (u, v) => api.patch(`/admin/users/${u.id}`, { fullName: v.fullName, email: v.email || undefined, phone: v.phone || undefined, accountType: v.accountType, status: v.status, trustScore: v.trustScore !== undefined && v.trustScore !== '' ? Math.round(v.trustScore) : undefined }),
+  },
+  { label: 'Delete', icon: Trash2, variant: 'danger', success: 'User deleted',
+    confirm: (u) => ({ title: `Delete ${u.fullName}?`, danger: true, body: 'This removes the account and their data. This cannot be undone.', confirmLabel: 'Delete' }),
+    run: (u) => api.delete(`/admin/users/${u.id}`),
+  },
   {
     label: 'Set trust score', icon: Gauge, variant: 'outline', success: 'Trust score updated',
     confirm: (u) => ({ title: `Trust score for ${u.fullName}`, fields: [{ name: 'trustScore', label: 'Score (0–100)', type: 'number', min: 0, max: 100, required: true, defaultValue: u.trustScore ?? 50 }] }),
@@ -617,6 +633,7 @@ export function AdminSavedSearches() {
       ]}
       detail={(s) => [['Name', s.name], ['Keywords', s.query], ['Filters', Object.entries(s.filters || {}).map(([k, v]) => `${labelize(k)}: ${v}`).join(', ') || 'None'], ['Member', s.user?.fullName], ['Alerts', s.alertsEnabled ? 'On' : 'Off'], ['Saved', dateTime(s.createdAt)]]}
       emptyTitle="No saved searches yet"
+      actions={[{ label: 'Delete', icon: Trash2, variant: 'danger', success: 'Saved search deleted', confirm: (s) => ({ title: 'Delete this saved search?', danger: true, confirmLabel: 'Delete' }), run: (s) => api.delete(`/admin/saved-searches/${s.id}`) }]}
     />
   )
 }
@@ -643,6 +660,7 @@ export function AdminThreads() {
       ]}
       emptyIcon={MessageCircle}
       emptyTitle="No conversations yet"
+      actions={[{ label: 'Delete', icon: Trash2, variant: 'danger', success: 'Conversation deleted', confirm: (t) => ({ title: 'Delete this conversation?', danger: true, body: 'All messages in it are removed.', confirmLabel: 'Delete' }), run: (t) => api.delete(`/admin/threads/${t.id}`) }]}
     />
   )
 }

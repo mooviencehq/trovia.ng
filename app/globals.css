@@ -946,8 +946,8 @@ html { -webkit-tap-highlight-color: transparent; }
   .grid-2, .grid-2-even { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
-  .desktop-table { display: none; }
-  .mobile-cards { display: grid; }
+  .desktop-table { display: block; overflow-x: auto; }
+  .mobile-cards { display: none; }
   .table-panel { background: transparent; border: 0; box-shadow: none; overflow: visible; }
   .table-panel .table-tools { padding: 0 0 12px; }
   .table-panel .card-list { padding: 0; }

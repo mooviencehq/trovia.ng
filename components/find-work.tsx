@@ -118,7 +118,11 @@ export function JobBrowser({ mode }: { mode: Mode }) {
       ) : rows.length === 0 ? (
         <article className="panel">
           {mode === 'recommended' ? (
-            <EmptyState icon={Sparkles} title="No matches yet" body="Add your skills and verify your location so we can recommend jobs that fit." action={<Link className="btn btn-primary btn-sm" href="/dashboard/profile/skills">Add skills</Link>} />
+            me.data && (me.data.workerProfile?.skills?.length ?? 0) === 0 ? (
+              <EmptyState icon={Sparkles} title="No matches yet" body="Add your skills and verify your location so we can recommend jobs that fit." action={<Link className="btn btn-primary btn-sm" href="/dashboard/profile/skills">Add skills</Link>} />
+            ) : (
+              <EmptyState icon={Sparkles} title="No matches yet" body="We couldn't find open jobs that match your skills and area right now. Check back soon or widen your area." action={<Link className="btn btn-primary btn-sm" href="/dashboard/find-work">Browse all jobs</Link>} />
+            )
           ) : mode === 'saved' ? (
             <EmptyState icon={Briefcase} title="No saved jobs" body="Tap the bookmark on any job to keep it here." action={<Link className="btn btn-primary btn-sm" href="/dashboard/find-work">Browse jobs</Link>} />
           ) : mode === 'external' ? (
