@@ -863,7 +863,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .job-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-500); font-size: var(--text-xs); font-weight: 550; }
 .job-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .job-meta svg { width: 14px; height: 14px; }
-.job-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.job-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .job-price { font-weight: 700; color: var(--ink); font-size: var(--text-md); }
 .icon-toggle { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink-500); flex: none; }
 .icon-toggle[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
