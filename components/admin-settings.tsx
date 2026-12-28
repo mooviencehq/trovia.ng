@@ -11,6 +11,7 @@ import { ErrorState, Loading, PageHeader, Panel, StatusPill, act, ask } from './
 export const SETTING_META: Record<string, { label: string; hint: string; kind: 'money' | 'number' | 'percent' | 'km' | 'days' | 'hours' | 'bool' | 'words' | 'moneyMap' | 'numberMap' | 'boolMap' | 'textMap' }> = {
   'plans.prices': { label: 'Monthly plan prices', hint: 'What workers and clients pay per month for each paid plan.', kind: 'moneyMap' },
   'plans.freeApplicationLimit': { label: 'Free plan applications per month', hint: 'Workers on the free plan can send this many applications each calendar month.', kind: 'number' },
+  'plans.trialDays': { label: 'Free trial length (days)', hint: 'New workers get this many days on a paid plan before dropping to the free plan. Set 0 to disable trials.', kind: 'days' },
   'fees.commissionRate': { label: 'Platform fee', hint: 'Kept from each escrow release on the free plan.', kind: 'percent' },
   'fees.reducedCommissionRate': { label: 'Platform fee on paid plans', hint: 'Kept from each escrow release for Professional and Business subscribers.', kind: 'percent' },
   'fees.promotionPrices': { label: 'Job promotion prices', hint: 'What clients pay to promote a job.', kind: 'moneyMap' },
