@@ -140,6 +140,7 @@ const NAV: Record<Role, NavSection[]> = {
     { label: 'Workspace', groups: [
       { label: 'Overview', Icon: LayoutDashboard, items: [{ name: 'Dashboard', href: '/client/overview', Icon: LayoutDashboard }] },
       { label: 'Job management', Icon: ClipboardList, items: [
+        { name: 'Find a pro', href: '/client/find-pro', Icon: Search },
         { name: 'Post a job', href: '/client/post-job', Icon: Plus },
         { name: 'My jobs', href: '/client/my-jobs', Icon: ClipboardList },
         { name: 'Active jobs', href: '/client/jobs/active', Icon: Activity },
