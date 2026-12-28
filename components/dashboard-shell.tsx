@@ -57,6 +57,7 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Reported jobs', href: '/admin/jobs/reported', Icon: Flag },
         { name: 'Featured jobs', href: '/admin/jobs/featured', Icon: Star },
         { name: 'External job feeds', href: '/admin/jobs/external-feeds', Icon: Globe },
+        { name: 'Direct requests', href: '/admin/jobs/direct-requests', Icon: Send },
       ]},
       { label: 'Location management', Icon: MapPin, items: [
         { name: 'States', href: '/admin/locations/states', Icon: Map },

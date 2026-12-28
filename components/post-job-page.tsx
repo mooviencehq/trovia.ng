@@ -50,6 +50,7 @@ export function PostJobPage() {
   const router = useRouter()
   const params = useSearchParams()
   const editId = params.get('edit')
+  const requestedWorkerId = params.get('workerId')
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<Form>(EMPTY)
   const [saving, setSaving] = useState<'draft' | 'publish' | null>(null)
@@ -117,6 +118,7 @@ export function PostJobPage() {
     duration: form.duration || undefined,
     attachments: form.attachments,
     publish,
+    requestedWorkerId: requestedWorkerId || undefined,
   })
 
   const save = async (publish: boolean) => {

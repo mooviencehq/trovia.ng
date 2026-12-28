@@ -312,6 +312,7 @@ export function FindPro({ publicMode = false }: { publicMode?: boolean } = {}) {
               hydrated && token ? (
                 <span style={{ display: 'flex', gap: 6 }}>
                   <button className="icon-toggle" aria-pressed={savedIds.has(w.id)} aria-label={savedIds.has(w.id) ? 'Unsave' : 'Save'} onClick={() => toggleSave(w.id)}>{savedIds.has(w.id) ? <BookmarkCheck /> : <Bookmark />}</button>
+                  <Link href={`/client/post-job?workerId=${w.id}`} className="btn btn-outline btn-sm"><Send /> Request</Link>
                   <button className="btn btn-primary btn-sm" onClick={() => startChat({ workerId: w.id, base: '/client' })}><MessageCircle /> Message</button>
                 </span>
               ) : (
