@@ -853,6 +853,14 @@ export function AdminTransactions({ title = 'Transactions', description = 'Every
         { label: 'Date', render: (t) => dateTime(t.createdAt), desktopOnly: true },
       ]}
       detail={(t) => [['Type', txLabel(t.type)], ['Reference', t.reference], ['Amount', naira(t.amount)], ['Member', t.user ? `${t.user.fullName} (${t.user.email || t.user.phone || ''})` : '—'], ['Job', t.job?.title], ['Description', t.description], ['Provider reference', t.providerRef], ['Status', <StatusPill key="s" value={t.status} />], ['Date', dateTime(t.createdAt)]]}
+      actions={[
+        {
+          label: 'Approve deposit', icon: Check, variant: 'primary', success: 'Deposit approved and wallet credited',
+          hidden: (t: any) => !(t.type === 'DEPOSIT' && t.status === 'PENDING' && t.provider === 'manual'),
+          confirm: (t: any) => ({ title: `Approve ${naira(t.amount)} top-up for ${t.user?.fullName}?`, body: 'This credits their wallet.', confirmLabel: 'Approve' }),
+          run: (t: any) => api.post(`/admin/transactions/${t.id}/approve-deposit`, {}),
+        },
+      ]}
     />
   )
 }

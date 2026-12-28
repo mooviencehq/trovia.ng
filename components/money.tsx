@@ -42,8 +42,9 @@ export async function topUp(next: string, minimum = 100) {
     icon: CreditCard,
     confirmLabel: "I've transferred",
     fields: [{ name: 'amount', label: 'Amount (₦)', type: 'number', required: true, min: minimum, placeholder: `At least ${naira(minimum)}` }],
-    onSubmit: async () => {
-      toast.success('Thanks — your wallet is credited once the transfer clears.')
+    onSubmit: async (v) => {
+      await api.post('/payments/deposit/manual', { amount: Number(v.amount) })
+      toast.success('Transfer recorded. We will credit your wallet once we confirm it.')
     },
   })
 }
