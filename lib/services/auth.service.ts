@@ -16,7 +16,6 @@ export interface VerificationChallenge {
   maskedDestination: string
   resendAvailableIn: number
   message: string
-  devOtp?: string
 }
 
 export type LoginResult = SessionResponse | VerificationChallenge
@@ -52,10 +51,10 @@ export const authService = {
   resendCode: (
     destination: string,
     purpose: OtpPurpose = 'ACCOUNT_VERIFICATION',
-  ): Promise<{ message: string; resendAvailableIn: number; devOtp?: string }> =>
+  ): Promise<{ message: string; resendAvailableIn: number }> =>
     api.post('/auth/otp/resend', { destination, purpose }),
 
-  forgotPassword: (identifier: string): Promise<{ message: string; resendAvailableIn: number; devOtp?: string }> =>
+  forgotPassword: (identifier: string): Promise<{ message: string; resendAvailableIn: number }> =>
     api.post('/auth/password/forgot', { identifier }),
 
   verifyResetCode: (identifier: string, code: string): Promise<{ resetToken: string; expiresIn: string }> =>

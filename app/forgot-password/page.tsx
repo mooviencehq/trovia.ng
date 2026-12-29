@@ -5,7 +5,7 @@ import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, MailCheck } from 'lucide-react'
 import { AuthShell, StepDots } from '@/components/auth/auth-shell'
-import { DevOtpHint, FormAlert, OtpInput, PasswordInput, PasswordStrength, formatSeconds, useCountdown } from '@/components/auth/fields'
+import { FormAlert, OtpInput, PasswordInput, PasswordStrength, formatSeconds, useCountdown } from '@/components/auth/fields'
 import { ApiError, errorMessage } from '@/lib/api'
 import { authService, passwordIssues } from '@/lib/services/auth.service'
 
@@ -17,7 +17,6 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<Step>('identify')
   const [identifier, setIdentifier] = useState('')
   const [code, setCode] = useState('')
-  const [devOtp, setDevOtp] = useState<string | undefined>()
   const [resetToken, setResetToken] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -40,7 +39,6 @@ export default function ForgotPasswordPage() {
     if (!identifier.trim()) { setError('Enter the email or phone number on your account.'); return }
     run(async () => {
       const res = await authService.forgotPassword(identifier.trim())
-      setDevOtp(res.devOtp)
       timer.restart(res.resendAvailableIn)
       setInfo(step === 'code' ? 'A new code is on its way.' : '')
       setCode('')
@@ -105,7 +103,6 @@ export default function ForgotPasswordPage() {
             <FormAlert>{error}</FormAlert>
             {info && <FormAlert tone="success">{info}</FormAlert>}
             <OtpInput value={code} onChange={(v) => { setCode(v); setError('') }} onComplete={checkCode} invalid={Boolean(error)} disabled={loading} />
-            <DevOtpHint code={devOtp} />
             <button className="btn btn-primary btn-lg btn-block" disabled={loading || code.length !== 6}>
               {loading ? <><Loader2 className="spin" /> Checking…</> : <>Continue <ArrowRight /></>}
             </button>

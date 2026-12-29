@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useDispatch } from 'react-redux'
 import { ArrowLeft, ArrowRight, Loader2, MailCheck, ShieldCheck } from 'lucide-react'
 import { AuthShell } from '@/components/auth/auth-shell'
-import { DevOtpHint, FormAlert, OtpInput, formatSeconds, useCountdown } from '@/components/auth/fields'
+import { FormAlert, OtpInput, formatSeconds, useCountdown } from '@/components/auth/fields'
 import { ApiError, errorMessage } from '@/lib/api'
 import { authService } from '@/lib/services/auth.service'
 import { startSession } from '@/lib/redux/auth.slice'
@@ -57,7 +57,7 @@ export default function VerifyPage() {
     setInfo('')
     try {
       const res = await authService.resendCode(challenge.destination)
-      const next = { ...challenge, devOtp: res.devOtp, resendAvailableIn: res.resendAvailableIn }
+      const next = { ...challenge, resendAvailableIn: res.resendAvailableIn }
       stashChallenge(next)
       setChallenge(next)
       timer.restart(res.resendAvailableIn)
@@ -96,7 +96,6 @@ export default function VerifyPage() {
             <FormAlert>{error}</FormAlert>
             {info && <FormAlert tone="success">{info}</FormAlert>}
             <OtpInput value={code} onChange={(v) => { setCode(v); setError('') }} onComplete={verify} invalid={Boolean(error)} disabled={loading} />
-            <DevOtpHint code={challenge?.devOtp} />
             <button className="btn btn-primary btn-lg btn-block" disabled={loading || code.length !== 6}>
               {loading ? <><Loader2 className="spin" /> Verifying…</> : <>Verify and continue <ArrowRight /></>}
             </button>

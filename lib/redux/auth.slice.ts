@@ -6,7 +6,7 @@ export interface AuthState {
   token: string | null
   refreshToken: string | null
   user: SessionUser | null
-  /** Dashboard role derived from accountType: platform | client | artisan */
+  /** Dashboard role derived from accountType: platform | client | artisan | apprentice */
   role: DashboardRole | null
   isAuthenticated: boolean
 }

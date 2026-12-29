@@ -167,8 +167,3 @@ export function useCountdown(initial: number) {
 }
 
 export const formatSeconds = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-
-export function DevOtpHint({ code }: { code?: string | null }) {
-  if (!code || process.env.NODE_ENV === 'production') return null
-  return <span className="dev-hint">Dev code: <code>{code}</code></span>
-}

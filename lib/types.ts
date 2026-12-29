@@ -7,7 +7,7 @@ export interface User {
   email: string | null;
   phone: string | null;
   avatarUrl: string | null;
-  accountType: 'WORKER' | 'CLIENT' | 'BOTH' | 'ADMIN';
+  accountType: 'WORKER' | 'CLIENT' | 'BOTH' | 'ADMIN' | 'APPRENTICE';
   status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
   trustScore: number;
   locationVerified: boolean;

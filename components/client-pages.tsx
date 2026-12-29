@@ -273,7 +273,7 @@ export function FindPro({ publicMode = false }: { publicMode?: boolean } = {}) {
   const hydrated = useAuthHydrated()
   const token = getAccessToken()
   const saved = useApi<any[]>(hydrated && token ? '/users/me/saved-workers' : null)
-  const [filters, setFilters] = useState({ search: searchParams.get('search') || searchParams.get('q') || searchParams.get('service') || '', categoryId: '', stateId: '', available: '', verified: '', sort: 'rating' })
+  const [filters, setFilters] = useState({ search: searchParams.get('search') || searchParams.get('q') || searchParams.get('service') || '', categoryId: '', stateId: '', available: '', verified: '', acceptingApprentices: '', sort: 'rating' })
   const [page, setPage] = useState(1)
   const search = useDebounced(filters.search, 350)
   const { data, loading, error, reload } = useApi<any>('/users/workers', { ...filters, search, page, limit: 18 })
@@ -302,6 +302,7 @@ export function FindPro({ publicMode = false }: { publicMode?: boolean } = {}) {
         </select>
         <button className="filter-chip" aria-pressed={filters.available === 'true'} onClick={() => set('available', filters.available ? '' : 'true')}>Available now</button>
         <button className="filter-chip" aria-pressed={filters.verified === 'true'} onClick={() => set('verified', filters.verified ? '' : 'true')}>Verified</button>
+        <button className="filter-chip" aria-pressed={filters.acceptingApprentices === 'true'} onClick={() => set('acceptingApprentices', filters.acceptingApprentices ? '' : 'true')}>Accepting apprentices</button>
       </div>
       {error ? <article className="panel"><ErrorState message={error} onRetry={reload} /></article> : loading && !data ? <Loading rows={6} /> : itemsOf(data).length === 0 ? (
         <article className="panel"><EmptyState icon={Users} title="No pros match" body="Try another trade or a wider area." /></article>

@@ -9,11 +9,13 @@ const AREAS: { prefix: string; allowed: string[] }[] = [
   { prefix: '/admin', allowed: ['ADMIN'] },
   { prefix: '/client', allowed: ['CLIENT', 'BOTH'] },
   { prefix: '/dashboard', allowed: ['WORKER', 'BOTH'] },
+  { prefix: '/apprentice', allowed: ['APPRENTICE'] },
 ]
 
 function homeFor(role: string) {
   if (role === 'ADMIN') return '/admin/overview'
   if (role === 'CLIENT') return '/client/overview'
+  if (role === 'APPRENTICE') return '/apprentice/overview'
   return '/dashboard/overview'
 }
 
@@ -35,5 +37,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/client/:path*', '/dashboard/:path*'],
+  matcher: ['/admin/:path*', '/client/:path*', '/dashboard/:path*', '/apprentice/:path*'],
 }

@@ -6,9 +6,9 @@
  * can redirect before the page renders; the API remains the real authority.
  */
 
-export type AccountType = 'WORKER' | 'CLIENT' | 'BOTH' | 'ADMIN'
-export type DashboardRole = 'artisan' | 'client' | 'platform'
-export type Area = 'admin' | 'client' | 'dashboard'
+export type AccountType = 'WORKER' | 'CLIENT' | 'BOTH' | 'ADMIN' | 'APPRENTICE'
+export type DashboardRole = 'artisan' | 'client' | 'platform' | 'apprentice'
+export type Area = 'admin' | 'client' | 'dashboard' | 'apprentice'
 
 export interface SessionUser {
   id: string
@@ -30,6 +30,7 @@ export const ROLE_COOKIE = 'trovia_role'
 export function roleFor(accountType?: string | null): DashboardRole | null {
   if (accountType === 'ADMIN') return 'platform'
   if (accountType === 'CLIENT') return 'client'
+  if (accountType === 'APPRENTICE') return 'apprentice'
   if (accountType === 'WORKER' || accountType === 'BOTH') return 'artisan'
   return null
 }
@@ -38,6 +39,7 @@ export function roleFor(accountType?: string | null): DashboardRole | null {
 export function homePathFor(accountType?: string | null) {
   if (accountType === 'ADMIN') return '/admin/overview'
   if (accountType === 'CLIENT') return '/client/overview'
+  if (accountType === 'APPRENTICE') return '/apprentice/overview'
   return '/dashboard/overview'
 }
 
@@ -46,12 +48,14 @@ export function canAccessArea(accountType: string | null | undefined, area: Area
   if (!accountType) return false
   if (area === 'admin') return accountType === 'ADMIN'
   if (area === 'client') return accountType === 'CLIENT' || accountType === 'BOTH'
+  if (area === 'apprentice') return accountType === 'APPRENTICE'
   return accountType === 'WORKER' || accountType === 'BOTH'
 }
 
 export function areaForPath(pathname: string): Area | null {
   if (pathname.startsWith('/admin')) return 'admin'
   if (pathname.startsWith('/client')) return 'client'
+  if (pathname.startsWith('/apprentice')) return 'apprentice'
   if (pathname.startsWith('/dashboard')) return 'dashboard'
   return null
 }

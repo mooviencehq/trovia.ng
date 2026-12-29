@@ -6,7 +6,6 @@ export interface PendingChallenge {
   destination: string
   maskedDestination: string
   resendAvailableIn: number
-  devOtp?: string
   next?: string
   issuedAt?: number
 }

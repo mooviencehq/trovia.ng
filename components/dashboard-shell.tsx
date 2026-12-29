@@ -22,7 +22,7 @@ import { useApi, itemsOf } from '@/lib/hooks'
 import api from '@/lib/api'
 import { ago } from '@/lib/format'
 
-type Role = 'platform' | 'client' | 'artisan'
+type Role = 'platform' | 'client' | 'artisan' | 'apprentice'
 type NavItem = { name: string; href: string; Icon: LucideIcon }
 type NavGroup = { label: string; Icon: LucideIcon; items: NavItem[] }
 type NavSection = { label: string; groups: NavGroup[] }
@@ -31,6 +31,7 @@ const ROLE_META: Record<Role, { badge: string; subtitle: string; base: string; p
   platform: { badge: 'Admin', subtitle: 'Platform admin', base: '/admin', profile: '/admin/settings', messages: '/admin/communication/messages', notifications: '/admin/communication/announcements', settings: '/admin/settings' },
   client: { badge: 'Client', subtitle: 'Hiring workspace', base: '/client', profile: '/client/company-profile', messages: '/client/messages', notifications: '/client/notifications', settings: '/client/settings' },
   artisan: { badge: 'Worker', subtitle: 'Worker workspace', base: '/dashboard', profile: '/dashboard/profile', messages: '/dashboard/messages', notifications: '/dashboard/notifications', settings: '/dashboard/settings' },
+  apprentice: { badge: 'Apprentice', subtitle: 'Apprentice workspace', base: '/apprentice', profile: '/apprentice/profile', messages: '/apprentice/messages', notifications: '/apprentice/notifications', settings: '/apprentice/settings' },
 }
 
 // Navigation labels and destinations are unchanged; only icons and grouping into sections are new.
@@ -58,6 +59,9 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Featured jobs', href: '/admin/jobs/featured', Icon: Star },
         { name: 'External job feeds', href: '/admin/jobs/external-feeds', Icon: Globe },
         { name: 'Direct requests', href: '/admin/jobs/direct-requests', Icon: Send },
+      ]},
+      { label: 'Apprenticeships', Icon: GraduationCap, items: [
+        { name: 'Overview', href: '/admin/apprenticeships', Icon: GraduationCap },
       ]},
       { label: 'Location management', Icon: MapPin, items: [
         { name: 'States', href: '/admin/locations/states', Icon: Map },
@@ -206,6 +210,9 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Earnings', href: '/dashboard/earnings', Icon: Wallet },
         { name: 'Invoices', href: '/dashboard/invoices', Icon: FileText },
       ]},
+      { label: 'Apprentices', Icon: GraduationCap, items: [
+        { name: 'Manage', href: '/dashboard/apprentices', Icon: GraduationCap },
+      ]},
       { label: 'Communication', Icon: MessageCircle, items: [
         { name: 'Messages', href: '/dashboard/messages', Icon: MessageCircle },
         { name: 'Notifications', href: '/dashboard/notifications', Icon: Bell },
@@ -228,6 +235,30 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Security', href: '/dashboard/settings/security', Icon: Lock },
         { name: 'Location', href: '/dashboard/settings/location', Icon: MapPin },
         { name: 'Notifications', href: '/dashboard/settings/notifications', Icon: Bell },
+      ]},
+    ]},
+  ],
+  apprentice: [
+    { label: 'Workspace', groups: [
+      { label: 'Overview', Icon: LayoutDashboard, items: [{ name: 'Dashboard', href: '/apprentice/overview', Icon: LayoutDashboard }] },
+      { label: 'My apprenticeship', Icon: GraduationCap, items: [
+        { name: 'Status', href: '/apprentice/overview', Icon: GraduationCap },
+        { name: 'Invoices', href: '/apprentice/invoices', Icon: FileText },
+      ]},
+      { label: 'Find a mentor', Icon: Search, items: [
+        { name: 'Browse professionals', href: '/apprentice/professionals', Icon: Search },
+      ]},
+      { label: 'Communication', Icon: MessageCircle, items: [
+        { name: 'Messages', href: '/apprentice/messages', Icon: MessageCircle },
+        { name: 'Notifications', href: '/apprentice/notifications', Icon: Bell },
+      ]},
+    ]},
+    { label: 'Account', groups: [
+      { label: 'Profile', Icon: UserRound, items: [
+        { name: 'Profile', href: '/apprentice/profile', Icon: UserRound },
+      ]},
+      { label: 'Settings', Icon: Settings, items: [
+        { name: 'Account', href: '/apprentice/settings', Icon: Settings },
       ]},
     ]},
   ],
@@ -297,6 +328,11 @@ const BOTTOM: Record<Role, { name: string; href: string; Icon: LucideIcon; match
     { name: 'My jobs', href: '/client/my-jobs', Icon: ClipboardList, match: ['/client/my-jobs', '/client/jobs', '/client/applications'] },
     { name: 'Post', href: '/client/post-job', Icon: Plus, match: ['/client/post-job'], accent: true },
     { name: 'Messages', href: '/client/messages', Icon: MessageCircle, match: ['/client/messages'], badge: 'messages' },
+  ],
+  apprentice: [
+    { name: 'Home', href: '/apprentice/overview', Icon: LayoutDashboard, match: ['/apprentice/overview'] },
+    { name: 'Invoices', href: '/apprentice/invoices', Icon: FileText, match: ['/apprentice/invoices'] },
+    { name: 'Messages', href: '/apprentice/messages', Icon: MessageCircle, match: ['/apprentice/messages'], badge: 'messages' },
   ],
   platform: [
     { name: 'Home', href: '/admin/overview', Icon: LayoutDashboard, match: ['/admin/overview'] },
