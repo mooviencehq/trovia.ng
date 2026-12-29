@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, Hammer, Loader2, Mail, Phone, User, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, GraduationCap, Hammer, Loader2, Mail, Phone, User, Users } from 'lucide-react'
 import { AuthShell, StepDots } from '@/components/auth/auth-shell'
 import { FormAlert, PasswordInput, PasswordStrength } from '@/components/auth/fields'
 import { LocationSelector, LocationValue } from '@/components/location-selector'
@@ -20,7 +20,15 @@ const ROLES: { value: AccountChoice; title: string; text: string; Icon: typeof H
   { value: 'WORKER', title: 'I want to find work', text: 'Artisans and professionals: get discovered, apply to nearby jobs and get paid securely.', Icon: Hammer },
   { value: 'CLIENT', title: 'I want to hire', text: 'Homeowners and businesses: post jobs and hire verified local pros.', Icon: BriefcaseBusiness },
   { value: 'BOTH', title: 'Both', text: 'Offer your skills and hire others from one account. Switch workspaces anytime.', Icon: Users },
+  { value: 'APPRENTICE', title: 'I want to learn a trade', text: 'Become an apprentice: find a professional to train under and grow your skills.', Icon: GraduationCap },
 ]
+
+const LOCATION_COPY = {
+  state: { label: 'State', hint: 'The state where you live or work.', placeholder: 'Select state' },
+  lga: { label: 'City', hint: 'Your city or local government area.', placeholder: 'Select city' },
+  ward: { label: 'Neighbourhood', hint: 'The area inside your city.', placeholder: 'Select neighbourhood' },
+  community: { label: 'Street, estate or village', hint: 'The smallest area we use to match you with nearby jobs.', placeholder: 'Select street or area' },
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^\+?[0-9]{10,15}$/
@@ -47,6 +55,7 @@ export function RegisterPage() {
     if (as === 'client') setAccountType('CLIENT')
     else if (as === 'worker') setAccountType('WORKER')
     else if (as === 'both') setAccountType('BOTH')
+    else if (as === 'apprentice') setAccountType('APPRENTICE')
   }, [])
 
   const validateDetails = () => {
@@ -198,7 +207,7 @@ export function RegisterPage() {
           </p>
           <div className="auth-form">
             <FormAlert>{submitError}</FormAlert>
-            <LocationSelector value={location} onChange={setLocation} />
+            <LocationSelector value={location} onChange={setLocation} copy={LOCATION_COPY} />
             <button className="btn btn-primary btn-lg btn-block" disabled={loading || !location.communityId}>
               {loading ? <><Loader2 className="spin" /> Creating account…</> : <>Create account <ArrowRight /></>}
             </button>

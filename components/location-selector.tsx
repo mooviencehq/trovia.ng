@@ -16,8 +16,17 @@ export interface LocationValue {
   label?: string
 }
 
+export type LocationField = 'state' | 'lga' | 'ward' | 'community'
+
+export interface LocationFieldCopy {
+  label: string
+  hint?: string
+  placeholder?: string
+}
+
 function Select({
   label,
+  hint,
   value,
   options,
   disabled,
@@ -26,6 +35,7 @@ function Select({
   onChange,
 }: {
   label: string
+  hint?: string
   value: string
   options: Option[]
   disabled?: boolean
@@ -36,6 +46,7 @@ function Select({
   return (
     <label className="field">
       <span className="field-label">{label}</span>
+      {hint && <span className="field-hint" style={{ display: 'block', marginTop: 2, marginBottom: 6 }}>{hint}</span>}
       <span className="select-wrap">
         <select className="input" value={value} disabled={disabled || loading} onChange={(e) => onChange(e.target.value)}>
           <option value="">{loading ? 'Loading…' : placeholder}</option>
@@ -50,7 +61,16 @@ function Select({
 }
 
 /** State → LGA → Ward → Community picker backed by /locations, plus GPS capture. */
-export function LocationSelector({ value, onChange }: { value: LocationValue; onChange: (v: LocationValue) => void }) {
+export function LocationSelector({
+  value,
+  onChange,
+  copy,
+}: {
+  value: LocationValue
+  onChange: (v: LocationValue) => void
+  /** Optional friendlier labels and hints for each level. */
+  copy?: Partial<Record<LocationField, LocationFieldCopy>>
+}) {
   const [states, setStates] = useState<Option[]>([])
   const [lgas, setLgas] = useState<Option[]>([])
   const [wards, setWards] = useState<Option[]>([])
@@ -99,13 +119,13 @@ export function LocationSelector({ value, onChange }: { value: LocationValue; on
   return (
     <div className="stack-12">
       <div className="field-grid-2">
-        <Select label="State" value={value.stateId || ''} options={states} loading={loading === 'states'} placeholder="Select state"
+        <Select label={copy?.state?.label ?? 'State'} hint={copy?.state?.hint} value={value.stateId || ''} options={states} loading={loading === 'states'} placeholder={copy?.state?.placeholder ?? 'Select state'}
           onChange={(id) => set({ stateId: id, lgaId: undefined, wardId: undefined, communityId: undefined })} />
-        <Select label="LGA" value={value.lgaId || ''} options={lgas} disabled={!value.stateId} loading={loading === 'lgas'} placeholder="Select LGA"
+        <Select label={copy?.lga?.label ?? 'LGA'} hint={copy?.lga?.hint} value={value.lgaId || ''} options={lgas} disabled={!value.stateId} loading={loading === 'lgas'} placeholder={copy?.lga?.placeholder ?? 'Select LGA'}
           onChange={(id) => set({ lgaId: id, wardId: undefined, communityId: undefined })} />
-        <Select label="Ward" value={value.wardId || ''} options={wards} disabled={!value.lgaId} loading={loading === 'wards'} placeholder="Select ward"
+        <Select label={copy?.ward?.label ?? 'Ward'} hint={copy?.ward?.hint} value={value.wardId || ''} options={wards} disabled={!value.lgaId} loading={loading === 'wards'} placeholder={copy?.ward?.placeholder ?? 'Select ward'}
           onChange={(id) => set({ wardId: id, communityId: undefined })} />
-        <Select label="Community" value={value.communityId || ''} options={communities} disabled={!value.wardId} loading={loading === 'communities'} placeholder="Select community"
+        <Select label={copy?.community?.label ?? 'Community'} hint={copy?.community?.hint} value={value.communityId || ''} options={communities} disabled={!value.wardId} loading={loading === 'communities'} placeholder={copy?.community?.placeholder ?? 'Select community'}
           onChange={(id) => set({ communityId: id })} />
       </div>
 
