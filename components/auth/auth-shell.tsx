@@ -73,6 +73,34 @@ export function AuthShell({
       ].filter(Boolean) as any)
     }).catch(() => {})
   }, [a.quote, a.stats])
+
+  // Phones: make room for the on-screen keyboard and bring the active field into view.
+  useEffect(() => {
+    const vv = window.visualViewport
+    const root = document.documentElement
+    const update = () => {
+      if (!vv) return
+      const inset = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0))
+      root.style.setProperty('--kb-inset', `${Math.round(inset)}px`)
+    }
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null
+      if (!el) return
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
+      window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+    }
+    vv?.addEventListener('resize', update)
+    vv?.addEventListener('scroll', update)
+    document.addEventListener('focusin', onFocus)
+    update()
+    return () => {
+      vv?.removeEventListener('resize', update)
+      vv?.removeEventListener('scroll', update)
+      document.removeEventListener('focusin', onFocus)
+      root.style.removeProperty('--kb-inset')
+    }
+  }, [])
+
   return (
     <main className="auth-shell">
       <section className="auth-main">

@@ -7,6 +7,7 @@ import { useAppSelector, useAuthHydrated } from '@/lib/redux/store'
 import { endSession, userUpdated } from '@/lib/redux/auth.slice'
 import { Area, canAccessArea, clearSession, getAccessToken, homePathFor, toSessionUser } from '@/lib/auth/session'
 import { authService } from '@/lib/services/auth.service'
+import { SplashScreen } from '@/components/splash'
 
 /**
  * Gates an actor's area. Unauthenticated visitors go to /login?next=…,
@@ -48,12 +49,7 @@ export function RoleGuard({ area, children }: { area: Area; children: ReactNode 
   }, [allowed, dispatch])
 
   if (!allowed) {
-    return (
-      <div className="guard-splash" role="status" aria-live="polite">
-        <span className="guard-spinner" />
-        <span>Loading your workspace…</span>
-      </div>
-    )
+    return <SplashScreen label="Loading your workspace…" />
   }
   return <>{children}</>
 }
