@@ -19,11 +19,56 @@ function callback(next: string) {
 }
 
 /**
+ * Shows a one-time bank transfer account and verifies the payment when the user says
+ * they have paid. Returns true only when the payment is confirmed.
+ */
+async function showTransferModal(transfer: any, amount: number, creditLabel = 'Wallet credit') {
+  const t = transfer.bankTransfer
+  const rows: [string, string][] = [
+    ['Bank', t.bankName || '—'],
+    ['Account number', t.accountNumber || '—'],
+  ]
+  if (t.accountName) rows.push(['Account name', t.accountName])
+  const credit = Number(transfer.amount) || amount || 0
+  const fee = Number(t.fee) || 0
+  const total = Number(t.amount) || credit + fee
+  rows.push([creditLabel, naira(credit)])
+  if (fee > 0) rows.push(['Transfer fee', naira(fee)])
+  rows.push(['Total to pay', naira(total)])
+  if (t.expiresAt) rows.push(['Expires', dateTime(t.expiresAt)])
+
+  let verified = false
+  const paid = await ask({
+    title: 'Transfer to this account',
+    body: (
+      <div className="stack" style={{ gap: 8 }}>
+        <p>Transfer the exact amount to this one-time account. We confirm your payment when it arrives.</p>
+        <DetailList rows={rows} />
+      </div>
+    ),
+    icon: Landmark,
+    confirmLabel: 'I have paid',
+    onSubmit: async () => {
+      const res: any = await api.get(`/payments/verify/${encodeURIComponent(transfer.reference)}`)
+      const status = res?.status || res?.transaction?.status
+      if (status === 'SUCCESS') {
+        verified = true
+        return
+      }
+      if (status === 'FAILED') throw new Error('This account is no longer active. Start again to get a new account number.')
+      throw new Error('Payment is still pending. Send the exact amount shown, including the fee, then check again.')
+    },
+  })
+  return !!paid && verified
+}
+
+/**
  * Top-up: asks for an amount, gets a one-time bank transfer account from the payment provider,
  * and shows it so the user can transfer. The payment is confirmed by webhook or by "I have paid".
  */
 export async function topUp(_next?: string, minimum = 100) {
   let transfer: any = null
+  let asked = 0
   const first = await ask({
     title: 'Add money to your wallet',
     body: <p>Enter the amount. We will give you a bank account number to transfer to.</p>,
@@ -33,6 +78,7 @@ export async function topUp(_next?: string, minimum = 100) {
     onSubmit: async (v) => {
       const amount = Number(v.amount)
       if (!amount || amount < minimum) throw new Error(`The minimum top-up is ${naira(minimum)}`)
+      asked = amount
       const res: any = await api.post('/payments/initialize/bank-transfer', {
         amount: Math.round(amount),
         callbackUrl: callback('/client/payments'),
@@ -46,46 +92,10 @@ export async function topUp(_next?: string, minimum = 100) {
     },
   })
   if (!first || !transfer) return
-
-  const t = transfer.bankTransfer
-  const rows: [string, string][] = [
-    ['Bank', t.bankName || '—'],
-    ['Account number', t.accountNumber || '—'],
-  ]
-  if (t.accountName) rows.push(['Account name', t.accountName])
-  const credit = Number(transfer.amount) || Number(first.amount) || 0
-  const fee = Number(t.fee) || 0
-  const total = Number(t.amount) || credit + fee
-  rows.push(['Wallet credit', naira(credit)])
-  if (fee > 0) rows.push(['Transfer fee', naira(fee)])
-  rows.push(['Total to pay', naira(total)])
-  if (t.expiresAt) rows.push(['Expires', dateTime(t.expiresAt)])
-
-  const paid = await ask({
-    title: 'Transfer to this account',
-    body: (
-      <div className="stack" style={{ gap: 8 }}>
-        <p>Transfer the exact amount to this one-time account. We credit your wallet when the payment arrives.</p>
-        <DetailList rows={rows} />
-      </div>
-    ),
-    icon: Landmark,
-    confirmLabel: 'I have paid',
-    onSubmit: async () => {
-      const res: any = await api.get(`/payments/verify/${encodeURIComponent(transfer.reference)}`)
-      const status = res?.status || res?.transaction?.status
-      if (status === 'SUCCESS') {
-        toast.success('Wallet funded')
-        return
-      }
-      if (status === 'FAILED') throw new Error('This account is no longer active. Start again to get a new account number.')
-      throw new Error('Payment is still pending. Send the exact amount shown, including the fee, then check again.')
-    },
-  })
-  if (paid) {
+  if (await showTransferModal(transfer, asked)) {
+    toast.success('Wallet funded')
     // Reload so the balance and transactions show the new payment.
-    const res: any = await api.get(`/payments/verify/${encodeURIComponent(transfer.reference)}`).catch(() => null)
-    if ((res?.status || res?.transaction?.status) === 'SUCCESS') window.location.reload()
+    window.location.reload()
   }
 }
 
@@ -372,29 +382,38 @@ export function PlansPanel({ role }: { role: Role }) {
   const cardEnabled = plans.data?.cardPaymentsEnabled !== false
   const choose = async (plan: string, price: number) => {
     const balance = (wallet.data?.wallet || wallet.data)?.availableBalance ?? 0
+    let transfer: any = null
     const out = await ask({
       title: `Upgrade to ${PLAN_COPY[plan].name}`,
       body: <p>{naira(price)} for 30 days. {current?.plan === plan ? 'Renewing adds 30 days to your current plan.' : ''}</p>,
       icon: CreditCard,
       confirmLabel: 'Pay now',
       fields: [{ name: 'source', label: 'Pay with', type: 'select', required: true, defaultValue: balance >= price ? 'wallet' : (cardEnabled ? 'card' : 'wallet'), options: cardEnabled ? [
-        { value: 'card', label: 'Card, transfer or USSD (Paystack)' },
+        { value: 'card', label: 'Direct bank transfer' },
         { value: 'wallet', label: `Wallet balance (${naira(balance)})` },
       ] : [
         { value: 'wallet', label: `Wallet balance (${naira(balance)})` },
       ] }],
       onSubmit: async (v) => {
         const res: any = await api.post('/payments/subscriptions', { plan, source: v.source, callbackUrl: callback(`${BASE[role]}/${role === 'client' ? 'payments' : 'earnings'}/subscriptions`) })
+        if (res.bankTransfer) {
+          transfer = res
+          return
+        }
+        // Fallback for providers that have no in-app bank transfer account.
         if (res.authorizationUrl) {
           window.location.href = res.authorizationUrl
           await new Promise(() => {})
         }
       },
     })
-    if (out) {
-      toast.success(`You’re on ${PLAN_COPY[plan].name}`)
-      plans.reload(); history.reload(); wallet.reload()
+    if (!out) return
+    if (transfer) {
+      const paid = await showTransferModal(transfer, price, 'Plan price')
+      if (!paid) return
     }
+    toast.success(`You’re on ${PLAN_COPY[plan].name}`)
+    plans.reload(); history.reload(); wallet.reload()
   }
   return (
     <div className="stack">
