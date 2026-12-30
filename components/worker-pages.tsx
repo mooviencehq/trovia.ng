@@ -1,12 +1,14 @@
 'use client'
 
-import { Briefcase, CheckCircle2, FileText, MessageCircle, Search, Star, Undo2 } from 'lucide-react'
+import { useState } from 'react'
+import { Briefcase, Camera, CheckCircle2, FileText, MessageCircle, Search, Star, Undo2 } from 'lucide-react'
 import { JobBrowser } from './find-work'
 import api from '@/lib/api'
 import { ago, budget, date, naira, place } from '@/lib/format'
 import { ResourcePage } from './resource-page'
 import { StatusPill, ask, toast } from './app-ui'
 import { JobCell, UserCell, startChat } from './domain'
+import { JobProgressModal } from './job-progress'
 
 const APP_STATUS: Record<string, { title: string; description: string; status?: string }> = {
   all: { title: 'My applications', description: 'Every job you’ve applied to and where it stands.' },
@@ -71,6 +73,7 @@ const WORK: Record<string, { title: string; description: string; status?: string
 
 export function WorkerWork({ view }: { view: keyof typeof WORK }) {
   const cfg = WORK[view]
+  const [progressFor, setProgressFor] = useState<any>(null)
   const review = async (a: any) => {
     const out = await ask({
       title: `Review ${a.job?.client?.fullName || 'the client'}`,
@@ -120,11 +123,16 @@ export function WorkerWork({ view }: { view: keyof typeof WORK }) {
         ['Completed', date(a.job?.completedAt)],
       ]}
       actions={[
+        { label: 'Post progress', icon: Camera, hidden: (a: any) => !['OPEN', 'IN_PROGRESS'].includes(a.job?.status), quiet: true,
+          run: async (a: any) => { setProgressFor(a.job) } },
+        { label: 'View progress', icon: Camera, variant: 'outline', quiet: true,
+          run: async (a: any) => { setProgressFor(a.job) } },
         { label: 'Message client', icon: MessageCircle, variant: 'outline', quiet: true,
           run: async (a: any) => { await startChat({ workerId: a.workerId, clientId: a.job.clientId, jobId: a.jobId, base: '/dashboard' }) } },
         { label: 'Review client', icon: Star, hidden: (a: any) => a.job?.status !== 'COMPLETED', quiet: true, run: (a: any) => review(a) },
         { label: 'View earnings', icon: CheckCircle2, variant: 'outline', hidden: (a: any) => a.job?.status !== 'COMPLETED', href: () => '/dashboard/earnings/transactions' },
       ]}
+      above={progressFor ? <JobProgressModal job={progressFor} onClose={() => setProgressFor(null)} canPost={['OPEN', 'IN_PROGRESS'].includes(progressFor.status)} /> : null}
     />
   )
 }

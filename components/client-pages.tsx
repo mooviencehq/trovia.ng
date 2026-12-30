@@ -4,15 +4,16 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
-  Archive, Ban, Bookmark, BookmarkCheck, CheckCircle2, ClipboardList, Edit3, Loader2, MessageCircle, Rocket,
+  Archive, Ban, Bookmark, BookmarkCheck, Camera, CheckCircle2, ClipboardList, Edit3, Loader2, MessageCircle, Rocket,
   Save, Search, Send, ShieldCheck, Sparkles, Star, ThumbsDown, Trash2, Undo2, UserCheck, Users, Wallet,
 } from 'lucide-react'
 import api from '@/lib/api'
 import { itemsOf, useApi, useDebounced } from '@/lib/hooks'
 import { ago, budget, date, labelize, naira, place } from '@/lib/format'
 import { ResourcePage, RowAction } from './resource-page'
-import { EmptyState, ErrorState, Loading, PageHeader, Panel, PersonCell, Stars, StatusPill, act, ask, toast } from './app-ui'
+import { DetailList, EmptyState, ErrorState, Loading, PageHeader, Panel, PersonCell, Stars, StatusPill, act, ask, toast } from './app-ui'
 import { JobCell, UserCell, WorkerCard, startChat, useCategories, useMe } from './domain'
+import { JobProgressModal } from './job-progress'
 import { useAuthHydrated } from '@/lib/redux/store'
 import { getAccessToken } from '@/lib/auth/session'
 import { ProfileForm, VerificationCenter } from './account'
@@ -48,6 +49,77 @@ export async function fundEscrow(job: any, next = '/client/my-jobs') {
     ],
     onSubmit: async (v) => {
       const res: any = await api.post('/payments/escrow/deposit', { jobId: job.id, amount: Math.round(v.amount), source: v.source, callbackUrl: cb(next) })
+      if (res?.authorizationUrl) {
+        window.location.href = res.authorizationUrl
+        await new Promise(() => {})
+      }
+    },
+  })
+}
+
+/** Agree the price split with the hired pro: materials + workmanship (+ optional Trovia agent). */
+export async function agreeJobPrice(job: any) {
+  const plans: any = await api.get('/payments/plans').catch(() => ({}))
+  const agentFee = Number(plans?.agentFee) || 0
+  const labour = job.workmanshipCost || job.hired?.[0]?.proposedAmount || job.maxBudget || job.minBudget || ''
+  return ask({
+    title: `Agree price for “${job.title}”`,
+    icon: Wallet,
+    body: <p>Enter the agreed costs. The materials cost is paid to your pro when you fund the job. The workmanship cost stays in escrow until you inspect and approve the work.</p>,
+    confirmLabel: 'Save price split',
+    fields: [
+      { name: 'materialsCost', label: 'Materials (₦)', type: 'number', required: true, min: 0, defaultValue: job.materialsCost ?? '' },
+      { name: 'workmanshipCost', label: 'Workmanship (₦)', type: 'number', required: true, min: 0, defaultValue: labour },
+      { name: 'agentMonitoring', label: agentFee ? `Add a Trovia agent to monitor this job (+${naira(agentFee)})` : 'Add a Trovia agent to monitor this job', type: 'checkbox', defaultValue: !!job.agentMonitoring },
+    ],
+    onSubmit: async (v) => {
+      await api.post(`/jobs/${job.id}/agreement`, {
+        materialsCost: Math.round(Number(v.materialsCost) || 0),
+        workmanshipCost: Math.round(Number(v.workmanshipCost) || 0),
+        agentMonitoring: !!v.agentMonitoring,
+      })
+    },
+  })
+}
+
+/** Fund a job using the agreed materials + workmanship split. */
+export async function fundJobSplit(job: any, next = '/client/my-jobs') {
+  const wallet: any = await api.get('/payments/wallet').catch(() => null)
+  const plans: any = await api.get('/payments/plans').catch(() => ({}))
+  const cardEnabled = plans?.cardPaymentsEnabled !== false
+  const materials = Number(job.materialsCost) || 0
+  const workmanship = Number(job.workmanshipCost) || 0
+  const agentFee = job.agentMonitoring ? Number(job.agentFee || plans?.agentFee) || 0 : 0
+  const total = materials + workmanship + agentFee
+  const balance = wallet?.availableBalance || 0
+  const rows: [string, string][] = [
+    ['Materials (paid to your pro now)', naira(materials)],
+    ['Workmanship (held in escrow)', naira(workmanship)],
+  ]
+  if (agentFee) rows.push(['Trovia agent monitoring', naira(agentFee)])
+  rows.push(['Total to pay', naira(total)])
+  return ask({
+    title: `Fund “${job.title}”`,
+    icon: ShieldCheck,
+    body: (
+      <div className="stack" style={{ gap: 8 }}>
+        <p>Materials go to your pro now. Workmanship stays safely in escrow until you inspect the work and approve it.</p>
+        <DetailList rows={rows} />
+      </div>
+    ),
+    confirmLabel: `Pay ${naira(total)}`,
+    fields: [{
+      name: 'source', label: 'Pay with', type: 'select', required: true,
+      defaultValue: balance >= total && total > 0 ? 'wallet' : (cardEnabled ? 'card' : 'wallet'),
+      options: cardEnabled ? [
+        { value: 'card', label: 'Card, bank transfer or USSD' },
+        { value: 'wallet', label: `Wallet (${naira(balance)} available)` },
+      ] : [
+        { value: 'wallet', label: `Wallet (${naira(balance)} available)` },
+      ],
+    }],
+    onSubmit: async (v) => {
+      const res: any = await api.post('/payments/escrow/fund-job', { jobId: job.id, source: v.source, callbackUrl: cb(next) })
       if (res?.authorizationUrl) {
         window.location.href = res.authorizationUrl
         await new Promise(() => {})
@@ -107,14 +179,22 @@ const JOB_VIEWS: Record<string, { title: string; description: string; params: Re
 export function ClientJobs({ view }: { view: keyof typeof JOB_VIEWS }) {
   const cfg = JOB_VIEWS[view]
   const [candidatesFor, setCandidatesFor] = useState<any>(null)
+  const [progressFor, setProgressFor] = useState<any>(null)
   const actions: RowAction<any>[] = [
     { label: 'Applicants', icon: Users, variant: 'outline', hidden: (j) => !['OPEN', 'IN_PROGRESS', 'PENDING_REVIEW'].includes(j.status), href: (j) => `/client/applications?jobId=${j.id}` },
     { label: 'Suggested pros', icon: Sparkles, variant: 'outline', hidden: (j) => j.status !== 'OPEN', quiet: true, run: async (j) => setCandidatesFor(j) },
     { label: 'Edit', icon: Edit3, variant: 'outline', hidden: (j) => !['DRAFT', 'OPEN', 'PENDING_REVIEW'].includes(j.status), href: (j) => `/client/post-job?edit=${j.id}` },
     { label: 'Publish', icon: Send, hidden: (j) => j.status !== 'DRAFT' && j.status !== 'CANCELLED', run: (j) => api.post(`/jobs/${j.id}/publish`), success: 'Published' },
-    { label: 'Fund escrow', icon: ShieldCheck, hidden: (j) => j.status !== 'IN_PROGRESS', quiet: true, run: async (j) => { if (await fundEscrow(j)) toast.success('Escrow funded') } },
+    { label: 'Agree price split', icon: Wallet, variant: 'outline', hidden: (j) => j.status !== 'IN_PROGRESS' || !j.hired?.length, quiet: true,
+      run: async (j) => { if (await agreeJobPrice(j)) toast.success('Price split saved') } },
+    { label: 'Fund materials & workmanship', icon: ShieldCheck, hidden: (j) => j.status !== 'IN_PROGRESS' || !j.agreedAt, quiet: true,
+      run: async (j) => { if (await fundJobSplit(j)) toast.success('Job funded') } },
+    { label: 'Fund escrow', icon: ShieldCheck, hidden: (j) => j.status !== 'IN_PROGRESS' || j.agreedAt, quiet: true,
+      run: async (j) => { if (await fundEscrow(j)) toast.success('Escrow funded') } },
+    { label: 'View progress', icon: Camera, variant: 'outline', hidden: (j) => !j.hired?.length, quiet: true,
+      run: async (j) => { setProgressFor(j) } },
     { label: 'Mark complete', icon: CheckCircle2, hidden: (j) => j.status !== 'IN_PROGRESS',
-      confirm: { title: 'Mark this job complete?', body: 'Money in escrow is released to your pro now. Only confirm when you’re happy with the work.', confirmLabel: 'Complete & pay', icon: CheckCircle2 },
+      confirm: { title: 'Approve the work and complete this job?', body: 'Workmanship held in escrow is released to your pro now. Only confirm when you’re happy with the work.', confirmLabel: 'Complete & pay', icon: CheckCircle2 },
       run: (j) => api.post(`/jobs/${j.id}/complete`), success: 'Job completed and your pro has been paid' },
     { label: 'Message pro', icon: MessageCircle, variant: 'outline', hidden: (j) => !j.hired?.length, quiet: true,
       run: async (j) => { await startChat({ workerId: j.hired[0].workerId, jobId: j.id, base: '/client' }) } },
@@ -157,6 +237,7 @@ export function ClientJobs({ view }: { view: keyof typeof JOB_VIEWS }) {
           { label: 'Status', render: (j: any) => <span className="chip-row"><StatusPill value={j.status} />{(j.isFeatured || j.isUrgent || j.isSponsored) && <StatusPill value="featured" label={labelize(j.visibility)} />}</span> },
           { label: 'Applicants', render: (j: any) => j.applicationCount ?? 0 },
           { label: 'Hired', render: (j: any) => j.hired?.length ? <PersonCell name={j.hired[0].worker?.fullName} src={j.hired[0].worker?.avatarUrl} sub={j.hired.length > 1 ? `+${j.hired.length - 1} more` : undefined} /> : <span className="muted">—</span> },
+          { label: 'Price split', desktopOnly: true, render: (j: any) => j.agreedAt ? <span><b>{naira(j.materialsCost || 0)}</b> materials · <b>{naira(j.workmanshipCost || 0)}</b> work{j.agentMonitoring ? <small className="muted"> · agent</small> : null}</span> : <span className="muted">Not agreed</span> },
           { label: 'Budget', render: (j: any) => budget(j) },
           { label: 'Posted', desktopOnly: true, render: (j: any) => ago(j.publishedAt || j.createdAt) },
         ]}
@@ -175,6 +256,7 @@ export function ClientJobs({ view }: { view: keyof typeof JOB_VIEWS }) {
         actions={actions}
       />
       <CandidatesModal job={candidatesFor} onClose={() => setCandidatesFor(null)} />
+      <JobProgressModal job={progressFor} onClose={() => setProgressFor(null)} canPost={false} />
     </>
   )
 }
