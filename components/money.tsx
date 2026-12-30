@@ -18,35 +18,70 @@ function callback(next: string) {
   return `${window.location.origin}/payments/callback?next=${encodeURIComponent(next)}`
 }
 
-/** Manual top-up: shows the bank account to transfer to. Admin credits the wallet after verifying. */
-export async function topUp(next: string, minimum = 100) {
-  let account: any = null
-  try { account = await api.get('/payments/receiving-account') } catch { account = null }
-  await ask({
+/**
+ * Top-up: asks for an amount, gets a one-time bank transfer account from the payment provider,
+ * and shows it so the user can transfer. The payment is confirmed by webhook or by "I have paid".
+ */
+export async function topUp(_next?: string, minimum = 100) {
+  let transfer: any = null
+  const first = await ask({
     title: 'Add money to your wallet',
-    body: (
-      <div className="stack" style={{ gap: 8 }}>
-        <p>Transfer the amount to the account below. Your wallet is credited within 24 hours once we confirm the transfer.</p>
-        {account?.accountNumber ? (
-          <DetailList rows={[
-            ['Bank', account.bankName || '—'],
-            ['Account number', account.accountNumber],
-            ['Account name', account.accountName || '—'],
-          ]} />
-        ) : (
-          <p className="muted">The receiving account is not set yet. Contact support.</p>
-        )}
-        <p className="muted" style={{ fontSize: 12 }}>Use your account email as the transfer reference so we can match the payment.</p>
-      </div>
-    ),
+    body: <p>Enter the amount. We will give you a bank account number to transfer to.</p>,
     icon: CreditCard,
-    confirmLabel: "I've transferred",
+    confirmLabel: 'Get account number',
     fields: [{ name: 'amount', label: 'Amount (₦)', type: 'number', required: true, min: minimum, placeholder: `At least ${naira(minimum)}` }],
     onSubmit: async (v) => {
-      await api.post('/payments/deposit/manual', { amount: Number(v.amount) })
-      toast.success('Transfer recorded. We will credit your wallet once we confirm it.')
+      const amount = Number(v.amount)
+      if (!amount || amount < minimum) throw new Error(`The minimum top-up is ${naira(minimum)}`)
+      const res: any = await api.post('/payments/initialize/bank-transfer', {
+        amount: Math.round(amount),
+        callbackUrl: callback('/client/payments'),
+      })
+      if (!res.bankTransfer && res.authorizationUrl) {
+        window.location.href = res.authorizationUrl
+        return
+      }
+      if (!res.bankTransfer) throw new Error('Could not get an account number. Try again.')
+      transfer = res
     },
   })
+  if (!first || !transfer) return
+
+  const t = transfer.bankTransfer
+  const rows: [string, string][] = [
+    ['Bank', t.bankName || '—'],
+    ['Account number', t.accountNumber || '—'],
+  ]
+  if (t.accountName) rows.push(['Account name', t.accountName])
+  rows.push(['Amount', naira(Number(transfer.amount) || Number(first.amount) || 0)])
+  if (t.expiresAt) rows.push(['Expires', dateTime(t.expiresAt)])
+
+  const paid = await ask({
+    title: 'Transfer to this account',
+    body: (
+      <div className="stack" style={{ gap: 8 }}>
+        <p>Transfer the exact amount to this one-time account. We credit your wallet when the payment arrives.</p>
+        <DetailList rows={rows} />
+      </div>
+    ),
+    icon: Landmark,
+    confirmLabel: 'I have paid',
+    onSubmit: async () => {
+      const res: any = await api.get(`/payments/verify/${encodeURIComponent(transfer.reference)}`)
+      const status = res?.status || res?.transaction?.status
+      if (status === 'SUCCESS') {
+        toast.success('Wallet funded')
+        return
+      }
+      if (status === 'FAILED') throw new Error('This account is no longer active. Start again to get a new account number.')
+      throw new Error('We have not seen your payment yet. Check again in a moment.')
+    },
+  })
+  if (paid) {
+    // Reload so the balance and transactions show the new payment.
+    const res: any = await api.get(`/payments/verify/${encodeURIComponent(transfer.reference)}`).catch(() => null)
+    if ((res?.status || res?.transaction?.status) === 'SUCCESS') window.location.reload()
+  }
 }
 
 export function MonthlyChart({ series, label = 'Amount' }: { series: { label: string; amount: number }[]; label?: string }) {
