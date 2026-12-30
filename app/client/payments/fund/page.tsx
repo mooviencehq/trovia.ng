@@ -97,7 +97,7 @@ export default function FundPage() {
         toast.error('This bank transfer account is no longer active. Get a new account number.')
         setTransfer(null)
       } else {
-        toast.error('We have not seen your payment yet. Check again in a moment.')
+        toast.error('Payment is still pending. Send the exact amount shown, including the fee, then check again.')
       }
     } catch (err) {
       toast.error(err)
@@ -144,11 +144,17 @@ export default function FundPage() {
                     </div>
                   )}
                   <div className="list-row">
+                    <span className="grow"><small>Wallet credit</small><br /><b>{naira(transfer.amount)}</b></span>
+                  </div>
+                  {!!transfer.bankTransfer?.fee && (
+                    <div className="list-row">
+                      <span className="grow"><small>Transfer fee</small><br /><b>{naira(transfer.bankTransfer.fee)}</b></span>
+                    </div>
+                  )}
+                  <div className="list-row">
                     <span className="grow">
-                      <small>Amount to send</small><br /><b>{naira(transfer.bankTransfer?.amount ?? transfer.amount)}</b>
-                      {!!transfer.bankTransfer?.fee && (
-                        <><br /><small>Includes a {naira(transfer.bankTransfer.fee)} transfer fee. Your wallet gets {naira(transfer.amount)}.</small></>
-                      )}
+                      <small>Total to pay</small><br /><b>{naira(transfer.bankTransfer?.amount ?? transfer.amount + (transfer.bankTransfer?.fee || 0))}</b>
+                      <br /><small>Send this exact total, including the fee.</small>
                     </span>
                   </div>
                   {transfer.bankTransfer?.expiresAt && (

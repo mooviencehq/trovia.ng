@@ -54,9 +54,11 @@ export async function topUp(_next?: string, minimum = 100) {
   ]
   if (t.accountName) rows.push(['Account name', t.accountName])
   const credit = Number(transfer.amount) || Number(first.amount) || 0
-  rows.push(['Amount to send', naira(Number(t.amount) || credit)])
-  if (Number(t.fee) > 0) rows.push(['Transfer fee', naira(Number(t.fee))])
+  const fee = Number(t.fee) || 0
+  const total = Number(t.amount) || credit + fee
   rows.push(['Wallet credit', naira(credit)])
+  if (fee > 0) rows.push(['Transfer fee', naira(fee)])
+  rows.push(['Total to pay', naira(total)])
   if (t.expiresAt) rows.push(['Expires', dateTime(t.expiresAt)])
 
   const paid = await ask({
@@ -77,7 +79,7 @@ export async function topUp(_next?: string, minimum = 100) {
         return
       }
       if (status === 'FAILED') throw new Error('This account is no longer active. Start again to get a new account number.')
-      throw new Error('We have not seen your payment yet. Check again in a moment.')
+      throw new Error('Payment is still pending. Send the exact amount shown, including the fee, then check again.')
     },
   })
   if (paid) {
