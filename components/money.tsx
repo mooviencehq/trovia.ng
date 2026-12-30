@@ -53,7 +53,10 @@ export async function topUp(_next?: string, minimum = 100) {
     ['Account number', t.accountNumber || '—'],
   ]
   if (t.accountName) rows.push(['Account name', t.accountName])
-  rows.push(['Amount', naira(Number(transfer.amount) || Number(first.amount) || 0)])
+  const credit = Number(transfer.amount) || Number(first.amount) || 0
+  rows.push(['Amount to send', naira(Number(t.amount) || credit)])
+  if (Number(t.fee) > 0) rows.push(['Transfer fee', naira(Number(t.fee))])
+  rows.push(['Wallet credit', naira(credit)])
   if (t.expiresAt) rows.push(['Expires', dateTime(t.expiresAt)])
 
   const paid = await ask({

@@ -15,6 +15,8 @@ type BankTransfer = {
   accountNumber: string
   accountName?: string
   expiresAt?: string
+  amount?: number
+  fee?: number
 }
 
 type TransferInfo = {
@@ -142,7 +144,12 @@ export default function FundPage() {
                     </div>
                   )}
                   <div className="list-row">
-                    <span className="grow"><small>Amount</small><br /><b>{naira(transfer.amount)}</b></span>
+                    <span className="grow">
+                      <small>Amount to send</small><br /><b>{naira(transfer.bankTransfer?.amount ?? transfer.amount)}</b>
+                      {!!transfer.bankTransfer?.fee && (
+                        <><br /><small>Includes a {naira(transfer.bankTransfer.fee)} transfer fee. Your wallet gets {naira(transfer.amount)}.</small></>
+                      )}
+                    </span>
                   </div>
                   {transfer.bankTransfer?.expiresAt && (
                     <div className="list-row">
