@@ -214,6 +214,16 @@ const userActions: RowAction<any>[] = [
 ]
 
 export function AdminUsers({ title, description, params, filters }: { title: string; description?: string; params?: Record<string, unknown>; filters?: Filter[] }) {
+  const remind = () => ask({
+    title: 'Send account update reminders?',
+    icon: Send,
+    body: 'Emails every active user whose account is incomplete and lists what is still missing. Users who got this email before get it again.',
+    confirmLabel: 'Send reminders',
+    onSubmit: async () => {
+      const r: any = await api.post('/admin/users/profile-reminders')
+      toast.success(`Sent ${num(r.sent)} reminder ${r.sent === 1 ? 'email' : 'emails'} to incomplete accounts`)
+    },
+  })
   return (
     <ResourcePage
       title={title}
@@ -223,6 +233,11 @@ export function AdminUsers({ title, description, params, filters }: { title: str
       filters={filters}
       columns={userColumns}
       actions={userActions}
+      above={
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+          <button className="btn btn-outline" onClick={remind}><Send /> Send account update reminders</button>
+        </div>
+      }
       emptyIcon={Users}
       emptyTitle="No accounts match"
       detail={(u) => [
@@ -679,16 +694,16 @@ export function AdminAnnouncements({ channel = 'in_app' }: { channel?: 'in_app' 
     const out = await ask({
       title: channel === 'push' ? 'Send a push notification' : 'New announcement',
       icon: Megaphone,
-      body: channel === 'push' ? 'Appears in everyone’s notification bell and on installed phones that allow notifications.' : 'Appears in the notification bell of everyone in the audience.',
+      body: 'Sends an in-app notification and an email to everyone in the audience.',
       fields: [
-        { name: 'audience', label: 'Send to', type: 'select', required: true, options: [{ value: 'ALL', label: 'Everyone' }, { value: 'WORKERS', label: 'Workers' }, { value: 'CLIENTS', label: 'Clients' }, { value: 'ADMINS', label: 'Admins' }], defaultValue: 'ALL' },
+        { name: 'audience', label: 'Send to', type: 'select', required: true, options: [{ value: 'ALL', label: 'Everyone' }, { value: 'WORKERS', label: 'Artisans / workers' }, { value: 'CLIENTS', label: 'Clients' }, { value: 'APPRENTICES', label: 'Apprentices' }, { value: 'ADMINS', label: 'Admins' }], defaultValue: 'ALL' },
         { name: 'title', label: 'Title', required: true },
         { name: 'body', label: 'Message', type: 'textarea', required: true },
       ],
       confirmLabel: 'Send',
       onSubmit: async (v) => {
         const r: any = await api.post('/admin/announcements', { ...v, channel })
-        toast.success(`Sent to ${num(r.sent)} ${r.sent === 1 ? 'person' : 'people'}`)
+        toast.success(`Sent to ${num(r.sent)} ${r.sent === 1 ? 'person' : 'people'} in the app and ${num(r.emailed)} by email`)
       },
     })
     if (out) setKey(key + 1)
@@ -697,7 +712,7 @@ export function AdminAnnouncements({ channel = 'in_app' }: { channel?: 'in_app' 
     <ResourcePage
       key={key}
       title={channel === 'push' ? 'Push notifications' : 'Announcements'}
-      description={channel === 'push' ? 'Send a short alert to members’ notification bell and installed app.' : 'Platform-wide messages to workers, clients or both.'}
+      description="Send a message to clients, artisans, apprentices or everyone. It goes to their in-app notifications and their email."
       endpoint="/admin/announcements"
       search={false}
       primaryAction={{ label: channel === 'push' ? 'Send push' : 'New announcement', onClick: send, icon: Megaphone }}
