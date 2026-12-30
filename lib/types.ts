@@ -195,10 +195,13 @@ export interface Wallet {
   balance: number;
   availableBalance: number;
   currency: 'NGN' | 'USD';
+  bankName?: string | null;
   bankCode: string | null;
   accountNumber: string | null;
   accountName: string | null;
   recipientCode: string | null;
+  payoutProvider?: string | null;
+  payoutAccountId?: string | null;
 }
 
 export interface Transaction {

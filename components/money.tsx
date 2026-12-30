@@ -222,13 +222,45 @@ export function WithdrawPanel() {
   const banks = useApi<any[]>('/payments/banks')
   const [bank, setBank] = useState({ bankCode: '', accountNumber: '' })
   const [saving, setSaving] = useState(false)
+  const [resolving, setResolving] = useState(false)
+  const [resolved, setResolved] = useState<{ accountName: string; accountNumber: string } | null>(null)
+  const [resolveError, setResolveError] = useState('')
   const [amount, setAmount] = useState('')
   const [sending, setSending] = useState(false)
   const wallet = summary.data?.wallet || summary.data
+  const hasBankAccount = !!(wallet?.payoutAccountId || wallet?.recipientCode)
 
   useEffect(() => {
     if (wallet?.bankCode) setBank({ bankCode: wallet.bankCode, accountNumber: wallet.accountNumber || '' })
   }, [wallet?.bankCode, wallet?.accountNumber])
+
+  // Look up the account name as soon as the bank and 10-digit account number are entered.
+  useEffect(() => {
+    setResolved(null)
+    setResolveError('')
+    if (!bank.bankCode || !/^\d{10}$/.test(bank.accountNumber)) {
+      setResolving(false)
+      return
+    }
+    let active = true
+    setResolving(true)
+    const timer = setTimeout(async () => {
+      try {
+        const res: any = await api.post('/payments/bank-account/resolve', bank)
+        if (!active) return
+        setResolved({ accountName: res.accountName, accountNumber: res.accountNumber || bank.accountNumber })
+      } catch (err) {
+        if (!active) return
+        setResolveError(errorMessage(err))
+      } finally {
+        if (active) setResolving(false)
+      }
+    }, 400)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [bank.bankCode, bank.accountNumber])
 
   const saveBank = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -275,10 +307,12 @@ export function WithdrawPanel() {
     )
   }
   const bankName = wallet?.bankName || (banks.data || []).find((b: any) => String(b.code) === String(wallet?.bankCode))?.name
+  const savedMatches = !!wallet?.accountName && bank.bankCode === wallet.bankCode && bank.accountNumber === wallet.accountNumber
+  const shownName = resolved?.accountName || (savedMatches ? wallet.accountName : '')
   return (
     <div className="grid-2-even">
       <Panel title="Withdraw" description={`Available: ${naira(wallet?.availableBalance ?? 0)}`}>
-        {!wallet?.recipientCode ? (
+        {!hasBankAccount ? (
           <p className="muted" style={{ margin: 0 }}>Add your bank account first, then you can withdraw.</p>
         ) : (
           <form className="form-grid" onSubmit={withdraw}>
@@ -307,8 +341,14 @@ export function WithdrawPanel() {
           <label className="field"><span className="field-label">Account number</span>
             <input className="input" inputMode="numeric" maxLength={10} value={bank.accountNumber} onChange={(e) => setBank({ ...bank, accountNumber: e.target.value.replace(/\D/g, '') })} placeholder="10-digit NUBAN" required />
           </label>
-          {wallet?.accountName && <p className="field-hint"><Check size={13} style={{ verticalAlign: '-2px', color: 'var(--success)' }} /> {wallet.accountName}</p>}
-          <button className="btn btn-outline" disabled={saving}>{saving ? <Loader2 className="spin" /> : <Check />} {wallet?.recipientCode ? 'Update account' : 'Save account'}</button>
+          {resolving ? (
+            <p className="field-hint"><Loader2 className="spin" size={13} style={{ verticalAlign: '-2px' }} /> Checking account name…</p>
+          ) : shownName ? (
+            <p className="field-hint"><Check size={13} style={{ verticalAlign: '-2px', color: 'var(--success)' }} /> {shownName}</p>
+          ) : resolveError ? (
+            <p className="field-error">{resolveError}</p>
+          ) : null}
+          <button className="btn btn-outline" disabled={saving || resolving || !shownName}>{saving ? <Loader2 className="spin" /> : <Check />} {hasBankAccount ? 'Update account' : 'Save account'}</button>
         </form>
       </Panel>
     </div>
