@@ -38,7 +38,7 @@ export default function FundPage() {
       <div className="grid-2-even">
         <div className="stack">
           <BalanceCard role="client" wallet={wallet.data} minimumDeposit={min} />
-          <Panel title="Top up your wallet" description="Card, bank transfer or USSD through Paystack.">
+          <Panel title="Top up your wallet" description="Card, bank transfer or USSD on our secure checkout.">
             <form className="form-grid" onSubmit={pay}>
               <label className="field"><span className="field-label">Amount (₦)</span>
                 <input className="input" type="number" min={min} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`At least ${naira(min)}`} /></label>

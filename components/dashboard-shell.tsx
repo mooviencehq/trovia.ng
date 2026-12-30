@@ -112,6 +112,7 @@ const NAV: Record<Role, NavSection[]> = {
         { name: 'Subscriptions', href: '/admin/finance/subscriptions', Icon: CreditCard },
         { name: 'Featured listings', href: '/admin/finance/featured-listings', Icon: Star },
         { name: 'Revenue reports', href: '/admin/finance/revenue', Icon: BarChart3 },
+        { name: 'Payment providers', href: '/admin/finance/payment-providers', Icon: Plug },
         { name: 'Payment settings', href: '/admin/finance/payment-settings', Icon: Settings },
       ]},
       { label: 'Subscription management', Icon: Store, items: [

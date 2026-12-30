@@ -234,7 +234,7 @@ export function WithdrawPanel() {
       </Panel>
     )
   }
-  const bankName = (banks.data || []).find((b: any) => String(b.code) === String(wallet?.bankCode))?.name
+  const bankName = wallet?.bankName || (banks.data || []).find((b: any) => String(b.code) === String(wallet?.bankCode))?.name
   return (
     <div className="grid-2-even">
       <Panel title="Withdraw" description={`Available: ${naira(wallet?.availableBalance ?? 0)}`}>
