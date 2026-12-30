@@ -34,7 +34,7 @@ export function PaymentProvidersPanel() {
       apiKey: '',
       webhookSecret: '',
       baseUrl: config.data.providers?.cloove?.baseUrl || 'https://api.clooveai.com',
-      checkoutBaseUrl: config.data.providers?.cloove?.checkoutBaseUrl || 'https://app.clooveai.com/checkout',
+      checkoutBaseUrl: config.data.providers?.cloove?.checkoutBaseUrl || 'https://app.clooveai.com/pay',
       enabled: config.data.providers?.cloove?.enabled !== false,
       testMode: !!config.data.providers?.cloove?.testMode,
     })
