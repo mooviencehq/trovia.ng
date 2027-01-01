@@ -851,6 +851,19 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 380px) {
   .otp-fields { gap: 6px; }
 }
+/* Phones: four account-type cards in a compact 2x2 grid so the step fits on screen */
+@media (max-width: 560px) {
+  .auth-step-dots { margin-bottom: 16px; }
+  .auth-sub { margin-bottom: 16px; }
+  .role-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .role-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 12px; }
+  .role-card-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .role-card-icon svg { width: 17px; height: 17px; }
+  .role-card b { font-size: var(--text-sm); line-height: 1.3; }
+  .role-card small { font-size: var(--text-2xs); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .role-card-check { position: absolute; top: 10px; right: 10px; margin-left: 0; width: 18px; height: 18px; }
+  .role-card-check svg { width: 11px; height: 11px; }
+}
 
 /* =====================================================================
    11. LIVE DATA COMPONENTS (components/app-ui.tsx, resource-page.tsx)
