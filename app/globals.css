@@ -143,8 +143,6 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; min-height: 100%
 body {
   margin: 0;
   min-height: 100%;
-  overflow-x: clip;
-  -webkit-overflow-scrolling: touch;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body), 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -360,12 +358,12 @@ textarea.input, textarea.auth-input { height: auto; min-height: 96px; padding: 1
 .guard-splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--ink-500); font-size: var(--text-sm); background: var(--canvas); }
 .guard-spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--teal-150); border-top-color: var(--teal-700); animation: spin .8s linear infinite; }
 
-/* Branded splash / startup loader (PWA launch and route loading) */
+/* Branded splash / startup loader — installed app (standalone) only */
 .splash {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -378,6 +376,10 @@ textarea.input, textarea.auth-input { height: auto; min-height: 96px; padding: 1
   text-align: center;
   overflow: hidden;
 }
+@media (display-mode: standalone) {
+  .splash { display: flex; }
+}
+html.pwa-standalone .splash { display: flex; }
 .splash::before,
 .splash::after {
   content: '';
@@ -838,10 +840,11 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* Auth responsive */
 @media (max-width: 960px) {
-  .auth-shell { grid-template-columns: 1fr; min-height: 100vh; min-height: 100svh; padding-bottom: var(--kb-inset, 0px); }
+  /* Normal block flow so the page always scrolls on phones, even with the keyboard open. */
+  .auth-shell { display: block; min-height: 0; padding-bottom: var(--kb-inset, 0px); }
   .auth-aside { display: none; }
-  .auth-main { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100svh; }
-  .auth-body { padding: 20px 0; align-items: flex-start; }
+  .auth-main { display: block; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); min-height: 0; }
+  .auth-body { display: block; padding: 20px 0; }
   .auth-foot { flex-wrap: wrap; gap: 6px 14px; padding-bottom: env(safe-area-inset-bottom); }
   .field-grid-2 { grid-template-columns: 1fr; }
 }
@@ -1118,6 +1121,12 @@ html { -webkit-tap-highlight-color: transparent; }
 .mk-pro-initials { display: grid; place-items: center; width: 100%; height: 100%; aspect-ratio: 4 / 3; background: linear-gradient(135deg, #009788, #26a69a); color: #fff; font-size: 44px; font-weight: 800; letter-spacing: -1px; }
 section[hidden], .mk-stats[hidden] { display: none !important; }
 .auth-quote-initial { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.2); color: #fff; font-weight: 700; }
+
+/* CV builder editor + preview */
+.cv-editor-grid { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) {
+  .cv-editor-grid { grid-template-columns: 1fr; }
+}
 
 /* Onboarding */
 .onboarding { min-height: 100dvh; background: #f0fdfa; padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }

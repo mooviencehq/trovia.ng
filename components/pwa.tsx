@@ -12,6 +12,8 @@ export function PwaRuntime() {
   const [offline, setOffline] = useState(false)
 
   useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone)
+    document.documentElement.classList.toggle('pwa-standalone', standalone)
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
     }

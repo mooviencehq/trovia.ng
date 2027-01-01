@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, Crosshair, Loader2, ShieldCheck } from 'lucide-react'
+import { Check, ChevronDown, Crosshair, Loader2, MapPin, Search, ShieldCheck } from 'lucide-react'
 import api, { errorMessage } from '@/lib/api'
 
 type Option = { id: string; name: string }
@@ -11,6 +11,7 @@ export interface LocationValue {
   lgaId?: string
   wardId?: string
   communityId?: string
+  address?: string
   latitude?: number
   longitude?: number
   label?: string
@@ -22,6 +23,11 @@ export interface LocationFieldCopy {
   label: string
   hint?: string
   placeholder?: string
+}
+
+/** Turns raw list names such as "LEKKI_PHASE_1" into readable text. */
+function prettyName(name: string) {
+  return name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 function Select({
@@ -43,15 +49,34 @@ function Select({
   placeholder: string
   onChange: (id: string) => void
 }) {
+  const [query, setQuery] = useState('')
+  useEffect(() => { setQuery('') }, [options])
+  const q = query.trim().toLowerCase()
+  const visible = q ? options.filter((o) => prettyName(o.name).toLowerCase().includes(q)) : options
+  const searchable = options.length > 7
   return (
     <label className="field">
       <span className="field-label">{label}</span>
       {hint && <span className="field-hint" style={{ display: 'block', marginTop: 2, marginBottom: 6 }}>{hint}</span>}
+      {searchable && !disabled && !loading && (
+        <span className="input-icon" style={{ marginBottom: 6 }}>
+          <Search aria-hidden />
+          <input
+            className="input"
+            type="search"
+            placeholder={`Search ${label.toLowerCase()}`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </span>
+      )}
       <span className="select-wrap">
         <select className="input" value={value} disabled={disabled || loading} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{loading ? 'Loading…' : placeholder}</option>
-          {options.map((o) => (
-            <option key={o.id} value={o.id}>{o.name}</option>
+          <option value="">
+            {loading ? 'Loading…' : searchable && q && visible.length === 0 ? 'No match. Try another word.' : placeholder}
+          </option>
+          {visible.map((o) => (
+            <option key={o.id} value={o.id}>{prettyName(o.name)}</option>
           ))}
         </select>
         <ChevronDown aria-hidden />
@@ -60,7 +85,7 @@ function Select({
   )
 }
 
-/** State → LGA → Ward → Community picker backed by /locations, plus GPS capture. */
+/** State → LGA → Ward → Community picker backed by /locations, plus GPS capture and manual address entry. */
 export function LocationSelector({
   value,
   onChange,
@@ -77,7 +102,8 @@ export function LocationSelector({
   const [communities, setCommunities] = useState<Option[]>([])
   const [loading, setLoading] = useState<string | null>('states')
   const [error, setError] = useState('')
-  const [gpsState, setGpsState] = useState<'idle' | 'locating' | 'done' | 'denied'>(value.latitude ? 'done' : 'idle')
+  const [gpsState, setGpsState] = useState<'idle' | 'locating' | 'done' | 'denied' | 'unavailable' | 'timeout'>(value.latitude ? 'done' : 'idle')
+  const [showManual, setShowManual] = useState(Boolean(value.address))
 
   const load = async (key: string, url: string, set: (o: Option[]) => void) => {
     setLoading(key)
@@ -96,25 +122,34 @@ export function LocationSelector({
   useEffect(() => { setWards([]); if (value.lgaId) load('wards', `/locations/lgas/${value.lgaId}/wards`, setWards) }, [value.lgaId])
   useEffect(() => { setCommunities([]); if (value.wardId) load('communities', `/locations/wards/${value.wardId}/communities`, setCommunities) }, [value.wardId])
 
-  const nameOf = (list: Option[], id?: string) => list.find((o) => o.id === id)?.name
+  const nameOf = (list: Option[], id?: string) => {
+    const name = list.find((o) => o.id === id)?.name
+    return name ? prettyName(name) : undefined
+  }
 
   const set = (patch: Partial<LocationValue>) => {
     const next = { ...value, ...patch }
-    next.label = [nameOf(communities, next.communityId), nameOf(lgas, next.lgaId), nameOf(states, next.stateId)].filter(Boolean).join(', ')
+    next.label = [
+      next.address?.trim(),
+      nameOf(communities, next.communityId),
+      nameOf(lgas, next.lgaId),
+      nameOf(states, next.stateId),
+    ].filter(Boolean).join(', ')
     onChange(next)
   }
 
   const locate = () => {
-    if (!('geolocation' in navigator)) { setGpsState('denied'); return }
+    if (!('geolocation' in navigator)) { setGpsState('unavailable'); return }
     setGpsState('locating')
     navigator.geolocation.getCurrentPosition(
       (pos) => { set({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }); setGpsState('done') },
-      () => setGpsState('denied'),
-      { enableHighAccuracy: true, timeout: 10000 },
+      (err) => setGpsState(err.code === 1 ? 'denied' : err.code === 3 ? 'timeout' : 'unavailable'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     )
   }
 
   const complete = Boolean(value.communityId && value.latitude)
+  const typedAddress = value.address?.trim() || ''
 
   return (
     <div className="stack-12">
@@ -131,12 +166,41 @@ export function LocationSelector({
 
       {error && <p className="field-error">{error}</p>}
 
+      <div>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ paddingLeft: 0 }} onClick={() => setShowManual((v) => !v)}>
+          <MapPin /> {typedAddress ? 'Edit typed address' : 'My street or area is not listed — type an address'}
+        </button>
+        {(showManual || typedAddress) && (
+          <label className="field" style={{ marginTop: 6 }}>
+            <span className="field-label">Street, estate or village (manual address)</span>
+            <input
+              className="input"
+              value={value.address || ''}
+              onChange={(e) => set({ address: e.target.value })}
+              placeholder="e.g. 12 Adeola Street, off Admiralty Way, Lekki Phase 1"
+              maxLength={160}
+            />
+            <span className="field-hint">Type your address in your own words. Keep it short and clear.</span>
+          </label>
+        )}
+      </div>
+
       <button type="button" className="btn btn-outline btn-block" onClick={locate} disabled={gpsState === 'locating'}>
         {gpsState === 'locating' ? <Loader2 className="spin" /> : <Crosshair />}
         {gpsState === 'done' ? 'Location captured — update' : 'Use my current location'}
       </button>
       {gpsState === 'denied' && (
-        <p className="field-hint">We couldn&apos;t read your location. Allow location access in your browser, or continue and verify later from settings.</p>
+        <p className="field-hint">
+          Location access is blocked. Open your browser menu or the lock icon in the address bar, choose Site settings, allow Location, then tap the button again.
+        </p>
+      )}
+      {(gpsState === 'unavailable' || gpsState === 'timeout') && (
+        <p className="field-hint">
+          We could not get a GPS fix. Turn on your phone location (GPS), move to an open place, then try again. You can still choose your area from the list or type your address.
+        </p>
+      )}
+      {gpsState === 'done' && !complete && (
+        <p className="field-hint">Location captured. Pick a listed community to verify it with your GPS.</p>
       )}
 
       {complete && (
@@ -145,6 +209,9 @@ export function LocationSelector({
           <div><b>Location ready to verify</b><span>{value.label}</span></div>
           <Check className="callout-end" />
         </div>
+      )}
+      {typedAddress && !complete && (
+        <p className="field-hint">Typed addresses are saved but not GPS-verified yet. You can verify later from settings.</p>
       )}
     </div>
   )

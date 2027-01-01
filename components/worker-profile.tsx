@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ExternalLink, ImagePlus, Loader2, MapPin, Plus, Save, Star, Trash2, Wrench } from 'lucide-react'
+import { ExternalLink, ImagePlus, Lightbulb, Loader2, MapPin, Plus, Save, Search, Send, Star, Trash2, Wrench } from 'lucide-react'
 import api from '@/lib/api'
 import { uploadFile, useApi } from '@/lib/hooks'
 import { ago, date, naira } from '@/lib/format'
@@ -34,11 +34,12 @@ export function WorkerProfileEditor({ section = 'about' }: { section?: Section }
   const save = async (e?: React.FormEvent) => {
     e?.preventDefault()
     setSaving(true)
+    const rateDigits = form.hourlyRate.replace(/[^0-9]/g, '')
     const ok = await act(() => api.patch('/users/me/worker-profile', {
       headline: form.headline.trim() || undefined,
       bio: form.bio.trim() || undefined,
       yearsExperience: form.yearsExperience ? Number(form.yearsExperience) : undefined,
-      hourlyRate: form.hourlyRate ? Number(form.hourlyRate) : undefined,
+      hourlyRate: rateDigits ? Number(rateDigits) : undefined,
       availability: form.availability.trim() || undefined,
       isAvailable: form.isAvailable,
     }), 'Profile saved')
@@ -71,7 +72,8 @@ export function WorkerProfileEditor({ section = 'about' }: { section?: Section }
                 <label className="field"><span className="field-label">Years of experience</span>
                   <input className="input" type="number" min={0} max={60} value={form.yearsExperience} onChange={(e) => setForm({ ...form, yearsExperience: e.target.value })} /></label>
                 <label className="field"><span className="field-label">Typical rate (₦ per hour)</span>
-                  <input className="input" type="number" min={0} value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} /></label>
+                  <input className="input" type="text" inputMode="numeric" placeholder="e.g. 5,000" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value.replace(/[^0-9,]/g, '') })} />
+                  <span className="field-hint">Enter the amount in naira for one hour of work. Example: 5,000.</span></label>
               </div>
             )}
             {(section === 'about' || section === 'availability') && (
@@ -130,6 +132,28 @@ export function SkillsEditor() {
   const mine = me.data?.workerProfile?.skills || []
   const mineIds = useMemo(() => new Set(mine.map((s: any) => s.skillId)), [mine])
   const [level, setLevel] = useState('INTERMEDIATE')
+  const [query, setQuery] = useState('')
+  const [suggestion, setSuggestion] = useState('')
+  const [suggesting, setSuggesting] = useState(false)
+  const q = query.trim().toLowerCase()
+  const available = skills.filter((s) => !mineIds.has(s.id))
+  const visible = q ? available.filter((s) => s.name.toLowerCase().includes(q)) : available
+
+  const suggest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = suggestion.trim()
+    if (name.length < 2) return toast.error('Type the name of the skill first')
+    setSuggesting(true)
+    try {
+      const res: any = await api.post('/users/me/skill-suggestions', { name })
+      toast.success(res?.message || 'Thanks. Our team will review your suggestion.')
+      setSuggestion('')
+    } catch (err) {
+      toast.error(err)
+    } finally {
+      setSuggesting(false)
+    }
+  }
 
   const add = async (skillId: string) => {
     if (await act(() => api.post('/users/me/skills', { skillId, level }), 'Skill added')) me.reload()
@@ -169,13 +193,30 @@ export function SkillsEditor() {
                   <option value="ENTRY">Entry</option><option value="INTERMEDIATE">Intermediate</option><option value="EXPERT">Expert</option>
                 </select></label>
             </div>
+            <div className="input-icon">
+              <Search aria-hidden />
+              <input className="input" type="search" placeholder="Search skills, e.g. typing, wiring, tutoring" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </div>
             <div className="chip-row">
-              {skills.filter((s) => !mineIds.has(s.id)).map((s) => (
-                <button key={s.id} className="filter-chip" onClick={() => add(s.id)}><Plus size={12} /> {s.name}</button>
+              {visible.map((s) => (
+                <button key={s.id} type="button" className="filter-chip" onClick={() => add(s.id)}><Plus size={12} /> {s.name}</button>
               ))}
-              {skills.length > 0 && skills.every((s) => mineIds.has(s.id)) && <small className="muted">You’ve added every skill in this trade.</small>}
+              {available.length === 0 && <small className="muted">You’ve added every skill in this trade.</small>}
+              {available.length > 0 && visible.length === 0 && <small className="muted">No skill matches “{query}”. You can suggest it below.</small>}
             </div>
           </div>
+          <form onSubmit={suggest} style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--line)', display: 'grid', gap: 8 }}>
+            <label className="field">
+              <span className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Lightbulb size={14} /> Can’t find your skill?</span>
+              <span className="field-hint">Type the skill name. Our team will review it and add it to the list.</span>
+              <span style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <input className="input" value={suggestion} onChange={(e) => setSuggestion(e.target.value)} placeholder="e.g. Solar inverter repair" maxLength={80} />
+                <button className="btn btn-outline btn-sm" disabled={suggesting || suggestion.trim().length < 2}>
+                  {suggesting ? <Loader2 className="spin" /> : <Send />} Suggest
+                </button>
+              </span>
+            </label>
+          </form>
         </Panel>
       </div>
     </div>

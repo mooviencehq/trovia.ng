@@ -32,6 +32,7 @@ export interface RegisterPayload {
   lgaId?: string
   wardId?: string
   communityId?: string
+  address?: string
   latitude?: number
   longitude?: number
 }

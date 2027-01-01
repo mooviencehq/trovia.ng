@@ -126,7 +126,7 @@ export function LocationSettings() {
   const [value, setValue] = useState<LocationValue>({})
   const [saving, setSaving] = useState(false)
   useEffect(() => {
-    if (me.data) setValue({ stateId: me.data.stateId, lgaId: me.data.lgaId, wardId: me.data.wardId, communityId: me.data.communityId, latitude: me.data.latitude, longitude: me.data.longitude })
+    if (me.data) setValue({ stateId: me.data.stateId, lgaId: me.data.lgaId, wardId: me.data.wardId, communityId: me.data.communityId, address: me.data.address || '', latitude: me.data.latitude, longitude: me.data.longitude })
   }, [me.data])
   if (me.loading && !me.data) return <Loading rows={4} />
   const save = async () => {
@@ -134,7 +134,7 @@ export function LocationSettings() {
     setSaving(true)
     try {
       const res: any = await api.patch('/users/me/location', value)
-      toast.success(res.locationVerified ? 'Location saved and verified' : value.latitude ? 'Saved. Your GPS position is too far from that community to verify it.' : 'Location saved. Use your GPS to verify it.')
+      toast.success(res.locationVerified ? 'Location saved and verified' : value.address?.trim() && !value.communityId ? 'Address saved. It is not GPS-verified yet.' : value.latitude ? 'Saved. Pick a listed community near you to verify your location.' : 'Location saved. Use your GPS to verify it.')
       me.reload()
     } catch (err) {
       toast.error(err)
@@ -145,7 +145,7 @@ export function LocationSettings() {
   return (
     <div className="form-grid">
       <div className="toggle-row" style={{ paddingTop: 0 }}>
-        <span><b>{[me.data?.community?.name, me.data?.lga?.name, me.data?.state?.name].filter(Boolean).join(', ') || 'No location set'}</b>
+        <span><b>{[me.data?.address, me.data?.community?.name?.replace(/_/g, ' '), me.data?.lga?.name, me.data?.state?.name].filter(Boolean).join(', ') || 'No location set'}</b>
           <small>{me.data?.locationVerified ? `Verified ${ago(me.data.locationVerifiedAt)}` : 'Verified locations rank higher in local search'}</small></span>
         {me.data?.locationVerified ? <StatusPill value="VERIFIED" /> : <StatusPill value="UNVERIFIED" />}
       </div>

@@ -27,7 +27,7 @@ const LOCATION_COPY = {
   state: { label: 'State', hint: 'The state where you live or work.', placeholder: 'Select state' },
   lga: { label: 'City', hint: 'Your city or local government area.', placeholder: 'Select city' },
   ward: { label: 'Neighbourhood', hint: 'The area inside your city.', placeholder: 'Select neighbourhood' },
-  community: { label: 'Street, estate or village', hint: 'The smallest area we use to match you with nearby jobs.', placeholder: 'Select street or area' },
+  community: { label: 'Street, estate or village', hint: 'Search the list. If your area is not listed, type it in the manual address box below.', placeholder: 'Select street or area' },
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -86,6 +86,7 @@ export function RegisterPage() {
         lgaId: loc.lgaId,
         wardId: loc.wardId,
         communityId: loc.communityId,
+        address: loc.address?.trim() || undefined,
         latitude: loc.latitude,
         longitude: loc.longitude,
       })
@@ -208,7 +209,7 @@ export function RegisterPage() {
           <div className="auth-form">
             <FormAlert>{submitError}</FormAlert>
             <LocationSelector value={location} onChange={setLocation} copy={LOCATION_COPY} />
-            <button className="btn btn-primary btn-lg btn-block" disabled={loading || !location.communityId}>
+            <button className="btn btn-primary btn-lg btn-block" disabled={loading || (!location.communityId && !location.address?.trim())}>
               {loading ? <><Loader2 className="spin" /> Creating account…</> : <>Create account <ArrowRight /></>}
             </button>
             <button type="button" className="btn btn-ghost btn-block" disabled={loading} onClick={() => submit(true)}>
